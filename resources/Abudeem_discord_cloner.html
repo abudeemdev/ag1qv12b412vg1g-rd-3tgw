@@ -1,0 +1,4667 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Abudeem · Cloner</title>
+<style>
+
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap');
+
+  /* ==========================================================================
+     01. DESIGN TOKENS
+     Global design system — colors, spacing, radii, type scale, elevation.
+     ========================================================================== */
+  :root {
+    /* Brand / accent palette */
+    --ac:#ff4d5f;
+    --ac-deep:#c1132e;
+    --ac-glow:#ff6b7d;
+    --ice:#ffc9d1;
+
+    /* Semantic status colors */
+    --ok:#34d399;
+    --ok-soft:rgba(52,211,153,0.12);
+    --ok-line:rgba(52,211,153,0.35);
+    --warn:#fbbf24;
+    --warn-soft:rgba(251,191,36,0.1);
+    --warn-line:rgba(251,191,36,0.35);
+    --danger:#f87171;
+    --danger-soft:rgba(248,113,113,0.12);
+    --danger-line:rgba(248,113,113,0.35);
+
+    /* Surface scale (void → raised) */
+    --void:#0a0b0e;
+    --bg-1:#0f1014;
+    --bg-2:#14161c;
+    --panel:rgba(255,255,255,0.028);
+    --panel-2:rgba(255,255,255,0.05);
+    --brd:rgba(255,255,255,0.075);
+    --brd-2:rgba(255,255,255,0.14);
+    --glass:linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.018));
+
+    /* Typography */
+    --txt-1:#f4f2f4;
+    --txt-2:#b8b3bd;
+    --txt-3:#6d6875;
+    --font-display:'Sora',sans-serif;
+    --font-body:'Space Grotesk',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+    --font-ar:'Space Grotesk','Segoe UI',Tahoma,sans-serif;
+
+    /* Radii */
+    --r:13px;
+    --r-lg:18px;
+    --r-sm:9px;
+    --r-full:999px;
+
+    /* Elevation */
+    --shadow:0 18px 50px rgba(0,0,0,0.45);
+    --shadow-sm:0 6px 18px rgba(0,0,0,0.35);
+    --shadow-lg:0 34px 90px rgba(0,0,0,0.6);
+    --ring-ac:0 0 0 3px rgba(255,77,95,0.12);
+    --ring-danger:0 0 0 3px rgba(248,113,113,0.14);
+
+    /* Layout */
+    --side-w:232px;
+    --side-w-mini:64px;
+    --titlebar-h:40px;
+
+    /* Motion */
+    --ease-out:cubic-bezier(.2,.8,.2,1);
+    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+    --dur-fast:0.15s;
+    --dur-base:0.25s;
+    --dur-slow:0.4s;
+    --dur-slower:0.6s;
+
+    /* Z-index scale */
+    --z-bg:0;
+    --z-shell:2;
+    --z-dd:9999;
+    --z-titlebar:1000;
+    --z-modal:200;
+    --z-toast:300;
+    --z-ob:500;
+  }
+
+  /* ==========================================================================
+     02. RESET & BASE
+     ========================================================================== */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--void);
+    color: var(--txt-1);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-user-select: none;
+    user-select: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+  }
+
+  /* Allow text selection only inside inputs / log areas */
+  input,
+  textarea,
+  .log,
+  .log * {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  img,
+  svg,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  ::selection {
+    background: rgba(255,77,95,0.45);
+    color: #fff;
+  }
+
+  /* Keyboard focus — visible ring on interactive elements only */
+  :focus {
+    outline: none;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.14);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,77,95,0.45);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* ==========================================================================
+     03. AMBIENT BACKGROUND
+     Layered radial gradients, star field and grid mesh.
+     ========================================================================== */
+  .bg-img {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-bg);
+    pointer-events: none;
+    background:
+      radial-gradient(circle 700px at 15% 0%, rgba(255,77,95,0.10), transparent 60%),
+      radial-gradient(circle 560px at 92% 10%, rgba(193,19,46,0.09), transparent 58%),
+      radial-gradient(circle 760px at 78% 100%, rgba(193,19,46,0.12), transparent 60%),
+      linear-gradient(180deg, #0d0e13 0%, #0a0b0e 50%, #08090c 100%);
+  }
+
+  .bg-img::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.55) 1px, transparent 1.4px);
+    background-size: 130px 130px;
+    background-position: 0 0;
+    opacity: 0.10;
+    animation: starsTwinkle 7s ease-in-out infinite alternate;
+  }
+
+  .bg-img::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.028) 0 1px, transparent 1px 54px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.028) 0 1px, transparent 1px 54px);
+    opacity: 0.8;
+    -webkit-mask-image: radial-gradient(circle at 50% 38%, rgba(0,0,0,0.9), transparent 80%);
+    mask-image: radial-gradient(circle at 50% 38%, rgba(0,0,0,0.9), transparent 80%);
+  }
+
+  .bg-aura {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-bg);
+    pointer-events: none;
+    background:
+      radial-gradient(circle 460px at 18% 20%, rgba(255,77,95,0.14), transparent 60%),
+      radial-gradient(circle 420px at 84% 16%, rgba(255,107,125,0.08), transparent 60%),
+      radial-gradient(circle 600px at 70% 94%, rgba(193,19,46,0.16), transparent 65%);
+    animation: auraDrift 26s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  /* ==========================================================================
+     04. TITLEBAR (Electron window chrome)
+     ========================================================================== */
+  .titlebar {
+    display: none;
+    height: var(--titlebar-h);
+    flex-shrink: 0;
+    z-index: var(--z-titlebar);
+    background: rgba(12,13,17,0.78);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--brd);
+    -webkit-app-region: drag;
+    align-items: center;
+    padding: 0 14px;
+    justify-content: space-between;
+    position: relative;
+    transition: background var(--dur-base);
+  }
+
+  .titlebar.on {
+    display: flex;
+  }
+
+  .tb-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--txt-3);
+  }
+
+  .tb-brand b {
+    color: var(--ac);
+  }
+
+  .tb-ctrl {
+    display: flex;
+    gap: 7px;
+    -webkit-app-region: no-drag;
+  }
+
+  .tb-btn {
+    width: 29px;
+    height: 29px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--brd);
+    cursor: pointer;
+    color: var(--txt-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: all var(--dur-fast);
+  }
+
+  .tb-btn:hover {
+    background: rgba(255,77,95,0.12);
+    color: var(--txt-1);
+  }
+
+  .tb-btn:active {
+    transform: scale(0.94);
+  }
+
+  .tb-btn.x:hover {
+    background: rgba(248,113,113,0.16);
+    color: var(--danger);
+  }
+
+  /* ==========================================================================
+     05. SHELL LAYOUT
+     ========================================================================== */
+  .shell {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+    z-index: var(--z-shell);
+  }
+
+  /* ==========================================================================
+     06. SIDEBAR
+     ========================================================================== */
+  .side {
+    width: var(--side-w);
+    flex-shrink: 0;
+    background: rgba(12,13,17,0.62);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-right: 1px solid var(--brd);
+    display: flex;
+    flex-direction: column;
+    padding: 22px 14px;
+    overflow-y: auto;
+    transition: width var(--dur-base) var(--ease-out), padding var(--dur-base) var(--ease-out);
+  }
+
+  .side::-webkit-scrollbar {
+    width: 0;
+  }
+
+  .side-logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 8px 20px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--brd);
+  }
+
+  .side-logo .t {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+    line-height: 1;
+    text-shadow: 0 0 24px rgba(255,77,95,0.35);
+    white-space: nowrap;
+  }
+
+  .side-logo .s {
+    font-size: 10px;
+    color: var(--txt-3);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+
+  /* ---- Sidebar language switch (EN / عربي) --------------------------- */
+  .side-lang {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 6px 14px;
+    border-bottom: 1px solid var(--brd);
+  }
+
+  .lang-switch {
+    position: relative;
+    width: 100%;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    border-radius: var(--r-full);
+  }
+
+  .lang-switch:focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: 2px;
+    border-radius: var(--r-full);
+  }
+
+  .lang-track {
+    position: relative;
+    width: 100%;
+    height: 34px;
+    border-radius: var(--r-full);
+    background: rgba(10,11,14,0.6);
+    border: 1px solid var(--brd);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    direction: ltr;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.4);
+  }
+
+  .lang-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    height: calc(100% - 6px);
+    border-radius: calc(var(--r-full) - 3px);
+    background: linear-gradient(135deg, var(--ac), var(--ac-deep));
+    box-shadow: 0 4px 14px rgba(255,77,95,0.4), inset 0 1px 0 rgba(255,255,255,0.22);
+    transition: transform var(--dur-slow) var(--ease-spring);
+    z-index: 0;
+  }
+
+  html[lang="ar"] .lang-knob {
+    transform: translateX(100%);
+  }
+
+  .lang-opt {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    font-family: var(--font-mono);
+    color: var(--txt-3);
+    z-index: 1;
+    line-height: 34px;
+    transition: color var(--dur-base);
+    pointer-events: none;
+  }
+
+  .lang-opt.lang-ar {
+    font-family: var(--font-body);
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  html[lang="en"] .lang-opt.lang-en {
+    color: #fff;
+    text-shadow: 0 0 8px rgba(255,255,255,0.3);
+  }
+
+  html[lang="ar"] .lang-opt.lang-ar {
+    color: #fff;
+    text-shadow: 0 0 8px rgba(255,255,255,0.3);
+  }
+
+  .lang-switch:hover .lang-track {
+    border-color: var(--brd-2);
+  }
+
+  /* ==========================================================================
+     07. SIDEBAR NAVIGATION
+     ========================================================================== */
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 18px;
+    flex: 1;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--txt-3);
+    letter-spacing: 0.12em;
+    font-family: var(--font-mono);
+    padding: 0 8px 8px;
+    opacity: 0.75;
+    text-transform: uppercase;
+  }
+
+  .nav-i {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 13px;
+    border-radius: var(--r);
+    cursor: pointer;
+    color: var(--txt-2);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all var(--dur-base) var(--ease-out);
+    border: 1px solid transparent;
+    position: relative;
+  }
+
+  .nav-i:hover {
+    background: rgba(255,77,95,0.06);
+    color: var(--txt-1);
+    transform: translateX(2px);
+  }
+
+  html[dir="rtl"] .nav-i:hover {
+    transform: translateX(-2px);
+  }
+
+  .nav-i:active {
+    transform: scale(0.985);
+  }
+
+  .nav-i.active {
+    background: linear-gradient(135deg, rgba(255,77,95,0.14), rgba(255,77,95,0.05));
+    border-color: rgba(255,77,95,0.25);
+    color: var(--ac);
+    box-shadow: inset 0 0 22px rgba(255,77,95,0.06);
+  }
+
+  .nav-i.done {
+    color: var(--ok);
+  }
+
+  .nav-i.locked {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .nav-n {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--brd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+    transition: all var(--dur-base) var(--ease-out);
+  }
+
+  .nav-i.active .nav-n {
+    background: linear-gradient(135deg, var(--ac), var(--ac-deep));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(255,77,95,0.35);
+  }
+
+  .nav-i.done .nav-n {
+    background: var(--ok-soft);
+    border-color: var(--ok-line);
+    color: var(--ok);
+  }
+
+  .nav-ico {
+    font-size: 15px;
+  }
+
+  .nav-i.active::before {
+    content: '';
+    position: absolute;
+    left: -14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 22px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--ac-glow), var(--ac));
+    box-shadow: 0 0 12px rgba(255,77,95,0.8);
+  }
+
+  /* ==========================================================================
+     08. SIDEBAR FOOTER
+     ========================================================================== */
+  .side-foot {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--brd);
+  }
+
+  .side-user {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--r);
+    background: var(--panel);
+    border: 1px solid var(--brd);
+    margin-bottom: 10px;
+  }
+
+  .side-user.on {
+    display: flex;
+    animation: userIn var(--dur-slow) var(--ease-out);
+  }
+
+  .side-user .av {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--ac-deep), var(--ac));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(255,77,95,0.3);
+  }
+
+  .side-user .nm {
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .side-user .st {
+    font-size: 10px;
+    color: var(--ok);
+    font-family: var(--font-mono);
+  }
+
+  .side-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .side-btn {
+    flex: 1;
+    padding: 9px;
+    border-radius: var(--r-sm);
+    background: var(--panel);
+    border: 1px solid var(--brd);
+    color: var(--txt-2);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: all var(--dur-base) var(--ease-out);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .side-btn:hover {
+    border-color: rgba(255,77,95,0.5);
+    color: var(--ac);
+  }
+
+  .side-btn.dgr:hover {
+    border-color: var(--danger-line);
+    color: var(--danger);
+  }
+
+  /* Discord join card */
+  .side-disc {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--r-sm);
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #5865F2, #454fc4);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all var(--dur-base) var(--ease-out);
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(88,101,242,0.35);
+    animation: discPulse 2.6s ease-in-out infinite;
+  }
+
+  .side-disc::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    animation: discShine 3s ease-in-out infinite;
+  }
+
+  .side-disc:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 30px rgba(88,101,242,0.6);
+    animation: none;
+  }
+
+  .side-disc svg {
+    width: 19px;
+    height: 19px;
+    fill: #fff;
+    flex-shrink: 0;
+    animation: discBounce 2s ease-in-out infinite;
+    z-index: 1;
+  }
+
+  .side-disc span {
+    z-index: 1;
+  }
+
+  .side-copy {
+    text-align: center;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--brd);
+  }
+
+  .side-copy a {
+    color: var(--ac);
+    font-size: 11px;
+    text-decoration: none;
+    font-family: var(--font-mono);
+    transition: color var(--dur-base);
+  }
+
+  .side-copy a:hover {
+    color: var(--ice);
+  }
+
+  .side-copy .cc {
+    font-size: 10px;
+    color: var(--txt-3);
+    font-family: var(--font-mono);
+    margin-top: 6px;
+  }
+
+  .side-copy .cm {
+    font-size: 9px;
+    color: var(--txt-3);
+    margin-top: 3px;
+    letter-spacing: 0.05em;
+    opacity: 0.7;
+  }
+
+  /* ==========================================================================
+     09. CONTENT AREA & PAGES
+     ========================================================================== */
+  .content {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 28px 36px;
+    position: relative;
+  }
+
+  .content::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .content::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.14);
+    border-radius: 4px;
+  }
+
+  .page {
+    display: none;
+    animation: pageIn var(--dur-slow) var(--ease-out);
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  .page.active {
+    display: block;
+  }
+
+  .page-head {
+    margin-bottom: 24px;
+  }
+
+  .page-ttl {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-shadow: 0 0 26px rgba(255,77,95,0.3);
+    line-height: 1.2;
+  }
+
+  .page-ttl .ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(255,77,95,0.18), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,77,95,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    transition: transform var(--dur-base) var(--ease-spring);
+    flex-shrink: 0;
+  }
+
+  .page-ttl:hover .ico {
+    transform: rotate(-6deg) scale(1.05);
+  }
+
+  .page-sub {
+    font-size: 13px;
+    color: var(--txt-2);
+    margin-top: 8px;
+    font-family: var(--font-mono);
+  }
+
+  /* Glass card */
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--brd);
+    border-radius: var(--r-lg);
+    padding: 26px;
+    margin-bottom: 16px;
+    position: relative;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), var(--shadow);
+    transition: border-color var(--dur-base), box-shadow var(--dur-base);
+  }
+
+  .glass:hover {
+    border-color: var(--brd-2);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 22px 60px rgba(0,0,0,0.5);
+  }
+
+  /* ==========================================================================
+     10. QUICK STATS
+     ========================================================================== */
+  .qstats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .qstat {
+    background: var(--glass);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    padding: 16px;
+    text-align: center;
+    transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-base), box-shadow var(--dur-base);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .qstat::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(255,77,95,0.1), transparent 70%);
+    opacity: 0;
+    transition: opacity var(--dur-base);
+    pointer-events: none;
+  }
+
+  .qstat:hover {
+    transform: translateY(-3px);
+    border-color: var(--brd-2);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+  }
+
+  .qstat:hover::after {
+    opacity: 1;
+  }
+
+  .qstat-n {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ac);
+    font-family: var(--font-mono);
+    text-shadow: 0 0 18px rgba(255,77,95,0.4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .qstat-l {
+    font-size: 10px;
+    color: var(--txt-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 3px;
+  }
+
+  /* ==========================================================================
+     11. FORMS
+     ========================================================================== */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .f-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--txt-2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+  }
+
+  .f-lbl .req {
+    color: var(--ac);
+  }
+
+  .iwrap {
+    position: relative;
+  }
+
+  .iico {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    opacity: 0.4;
+    pointer-events: none;
+    transition: opacity var(--dur-base), color var(--dur-base);
+  }
+
+  .iwrap:focus-within .iico {
+    opacity: 0.85;
+    color: var(--ac);
+  }
+
+  .inp {
+    width: 100%;
+    background: rgba(10,11,14,0.55);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    color: var(--txt-1);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 13px 15px 13px 42px;
+    outline: none;
+    transition: border-color var(--dur-base), box-shadow var(--dur-base), background var(--dur-base), color var(--dur-base);
+  }
+
+  .inp:focus {
+    border-color: var(--ac);
+    box-shadow: var(--ring-ac);
+    background: rgba(10,11,14,0.7);
+  }
+
+  .inp:hover:not(:focus) {
+    border-color: var(--brd-2);
+  }
+
+  .inp::placeholder {
+    color: var(--txt-3);
+  }
+
+  .inp[type=password] {
+    letter-spacing: 0.12em;
+  }
+
+  .inp:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .hint {
+    font-size: 11px;
+    color: var(--txt-3);
+    line-height: 1.5;
+  }
+
+  /* Custom checkbox row */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .check-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 2px solid var(--brd-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--dur-base) var(--ease-spring);
+    flex-shrink: 0;
+  }
+
+  .check-row.on .check-box {
+    background: var(--ac);
+    border-color: var(--ac);
+    box-shadow: 0 0 10px rgba(255,77,95,0.4);
+  }
+
+  .check-box::after {
+    content: '';
+    width: 4px;
+    height: 8px;
+    border: 2px solid #fff;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+    opacity: 0;
+    transition: opacity var(--dur-fast);
+  }
+
+  .check-row.on .check-box::after {
+    opacity: 1;
+  }
+
+  .check-row span {
+    font-size: 12px;
+    color: var(--txt-2);
+  }
+
+  .check-row:hover span {
+    color: var(--txt-1);
+  }
+
+  /* Info callout */
+  .info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    background: rgba(255,77,95,0.07);
+    border: 1px solid rgba(255,77,95,0.2);
+    border-radius: var(--r);
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: var(--ac);
+    line-height: 1.55;
+  }
+
+  .info svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* Manual server-id input group */
+  .manual {
+    display: flex;
+    gap: 7px;
+    margin-top: 9px;
+  }
+
+  .manual input {
+    flex: 1;
+    background: rgba(10,11,14,0.5);
+    border: 1px solid var(--brd);
+    border-radius: var(--r-sm);
+    color: var(--txt-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 9px 13px;
+    outline: none;
+    transition: border-color var(--dur-base), box-shadow var(--dur-base), color var(--dur-base);
+  }
+
+  .manual input:focus {
+    border-color: var(--brd-2);
+    color: var(--txt-1);
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.05);
+  }
+
+  .manual input.ok {
+    border-color: var(--ok-line);
+    color: var(--ok);
+  }
+
+  .manual input.bad {
+    border-color: var(--danger-line);
+    color: var(--danger);
+  }
+
+  .manual button {
+    padding: 9px 15px;
+    border-radius: var(--r-sm);
+    background: rgba(255,77,95,0.1);
+    border: 1px solid var(--brd);
+    color: var(--ac);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: var(--font-body);
+    transition: all var(--dur-base) var(--ease-out);
+  }
+
+  .manual button:hover {
+    background: rgba(255,77,95,0.2);
+    border-color: var(--ac);
+  }
+
+  /* ==========================================================================
+     12. PRIMARY BUTTON
+     ========================================================================== */
+  .btn {
+    width: 100%;
+    height: 54px;
+    border: none;
+    border-radius: var(--r);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all var(--dur-base) var(--ease-out);
+    background: linear-gradient(135deg, #ff2440, #c41f38, #ff4d5f);
+    background-size: 220% 220%;
+    animation: btnFlow 6s ease infinite;
+    box-shadow: 0 10px 30px rgba(255,77,95,0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+    will-change: transform;
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+    transform: translateX(-100%);
+    transition: transform var(--dur-slower) var(--ease-out);
+  }
+
+  .btn:hover::before {
+    transform: translateX(100%);
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 40px rgba(255,77,95,0.45);
+  }
+
+  .btn:focus-visible {
+    outline-offset: 3px;
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    animation: none;
+    box-shadow: 0 8px 20px rgba(255,77,95,0.15);
+  }
+
+  .btn:disabled:hover {
+    animation: none;
+    transform: none;
+    box-shadow: 0 8px 20px rgba(255,77,95,0.15);
+  }
+
+  .btn-in {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .btn-in svg {
+    width: 18px;
+    height: 18px;
+    fill: #fff;
+  }
+
+  /* Secondary button */
+  .btn2 {
+    flex: 1;
+    height: 48px;
+    border-radius: var(--r);
+    background: rgba(10,11,14,0.4);
+    border: 1px solid var(--brd);
+    color: var(--txt-2);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: all var(--dur-base) var(--ease-out);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    will-change: transform;
+  }
+
+  .btn2:hover {
+    border-color: var(--ac);
+    color: var(--ac);
+    background: rgba(255,77,95,0.08);
+  }
+
+  .btn2 svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+  }
+
+  .btn2.dgr:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  .btn2.ok2 {
+    border-color: var(--ok-line);
+    color: var(--ok);
+  }
+
+  .btn2.ok2:hover {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    box-shadow: 0 6px 20px rgba(52,211,153,0.2);
+  }
+
+  /* ==========================================================================
+     13. SERVER PICKER / DROPDOWNS
+     ========================================================================== */
+  .srv-grid {
+    display: grid;
+    grid-template-columns: 1fr 44px 1fr;
+    gap: 14px;
+    align-items: start;
+    margin-bottom: 20px;
+  }
+
+  .srv-arr {
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ac);
+    font-size: 20px;
+    text-shadow: 0 0 16px rgba(255,77,95,0.5);
+  }
+
+  .dd-wrap {
+    position: relative;
+  }
+
+  .srv-box {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 15px;
+    background: rgba(10,11,14,0.5);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    cursor: pointer;
+    min-height: 50px;
+    transition: all var(--dur-base) var(--ease-out);
+  }
+
+  .srv-box:hover {
+    border-color: var(--brd-2);
+  }
+
+  .srv-box.sel {
+    border-color: var(--ac);
+    background: rgba(255,77,95,0.08);
+    box-shadow: var(--ring-ac);
+  }
+
+  .srv-av {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--ac-deep), var(--ac));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(193,19,46,0.3);
+  }
+
+  .srv-nm {
+    font-size: 13px;
+    font-weight: 500;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .srv-id {
+    font-size: 10px;
+    color: var(--txt-3);
+    font-family: var(--font-mono);
+  }
+
+  .srv-ph {
+    font-size: 12px;
+    color: var(--txt-3);
+    flex: 1;
+  }
+
+  .dd-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: var(--z-dd);
+    background: rgba(16,17,22,0.96);
+    border: 1px solid var(--brd-2);
+    border-radius: var(--r);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.6);
+    max-height: 280px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: all var(--dur-base) var(--ease-out);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .dd-list.open {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+  }
+
+  .dd-search {
+    padding: 10px;
+    border-bottom: 1px solid var(--brd);
+  }
+
+  .dd-search input {
+    width: 100%;
+    background: rgba(10,11,14,0.6);
+    border: 1px solid var(--brd);
+    border-radius: 9px;
+    color: var(--txt-1);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color var(--dur-base), box-shadow var(--dur-base);
+  }
+
+  .dd-search input:focus {
+    border-color: var(--ac);
+    box-shadow: var(--ring-ac);
+  }
+
+  .dd-items {
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .dd-items::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .dd-items::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.14);
+    border-radius: 4px;
+  }
+
+  .dd-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 15px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background var(--dur-fast);
+  }
+
+  .dd-item:hover {
+    background: rgba(255,77,95,0.08);
+  }
+
+  /* ==========================================================================
+     14. OPTIONS TOGGLE GRID
+     ========================================================================== */
+  .tg-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .tg {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px 16px;
+    background: rgba(10,11,14,0.4);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: all var(--dur-base) var(--ease-out);
+  }
+
+  .tg:hover {
+    border-color: var(--brd-2);
+    transform: translateY(-1px);
+  }
+
+  .tg.on {
+    border-color: var(--ac);
+    background: rgba(255,77,95,0.1);
+    box-shadow: inset 0 0 18px rgba(255,77,95,0.05);
+  }
+
+  .tg-chk {
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    border: 2px solid var(--brd-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all var(--dur-base) var(--ease-spring);
+  }
+
+  .tg.on .tg-chk {
+    border-color: var(--ac);
+    background: var(--ac);
+    box-shadow: 0 0 10px rgba(255,77,95,0.4);
+  }
+
+  .tg-chk::after {
+    content: '';
+    width: 5px;
+    height: 10px;
+    border: 2px solid #fff;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+    opacity: 0;
+    transition: opacity var(--dur-fast);
+  }
+
+  .tg.on .tg-chk::after {
+    opacity: 1;
+  }
+
+  .tg-info {
+    flex: 1;
+  }
+
+  .tg-nm {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .tg-ds {
+    font-size: 11px;
+    color: var(--txt-3);
+    margin-top: 1px;
+  }
+
+  .tg-em {
+    font-size: 18px;
+  }
+
+  .danger-g {
+    border-color: var(--danger-line) !important;
+  }
+
+  .tg.dgr.on {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    box-shadow: inset 0 0 18px rgba(248,113,113,0.06);
+  }
+
+  .tg.dgr.on .tg-chk {
+    border-color: var(--danger);
+    background: var(--danger);
+    box-shadow: 0 0 10px rgba(248,113,113,0.4);
+  }
+
+  .div {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--brd-2), transparent);
+    margin: 22px 0;
+  }
+
+  /* ==========================================================================
+     15. MESSAGE / FORUM SLIDERS
+     ========================================================================== */
+  .msg-slider {
+    background: rgba(10,11,14,0.4);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    padding: 18px;
+    margin-top: 14px;
+    animation: pageIn var(--dur-base) var(--ease-out);
+  }
+
+  .msg-slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .msg-slider-lbl {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--txt-2);
+    font-family: var(--font-mono);
+  }
+
+  .msg-slider-val {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    color: var(--ok);
+    transition: color var(--dur-base);
+    min-width: 42px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .range-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 7px;
+    border-radius: 6px;
+    outline: none;
+    background: linear-gradient(90deg, var(--ok) 0%, var(--warn) 50%, var(--danger) 100%);
+    cursor: pointer;
+  }
+
+  .range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--ac);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    transition: transform var(--dur-fast) var(--ease-spring);
+  }
+
+  .range-input::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  .range-input::-webkit-slider-thumb:active {
+    transform: scale(1.25);
+  }
+
+  .range-input::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--ac);
+    cursor: pointer;
+  }
+
+  .range-input::-moz-range-track {
+    height: 7px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--ok) 0%, var(--warn) 50%, var(--danger) 100%);
+  }
+
+  .range-input::-moz-range-progress {
+    height: 7px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--ok), var(--warn));
+  }
+
+  .range-input:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .range-input:focus-visible {
+    box-shadow: 0 0 0 3px rgba(255,77,95,0.18);
+  }
+
+  .msg-slider-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+  }
+
+  .msg-warn {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 10px 13px;
+    border-radius: var(--r-sm);
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .msg-warn.show {
+    display: flex;
+    animation: warnIn var(--dur-base) var(--ease-out);
+  }
+
+  .msg-warn.lo {
+    background: var(--ok-soft);
+    border: 1px solid var(--ok-line);
+    color: var(--ok);
+  }
+
+  .msg-warn.mid {
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-line);
+    color: var(--warn);
+  }
+
+  .msg-warn.hi {
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-line);
+    color: var(--danger);
+  }
+
+  /* Forum "copy all" row */
+  .forum-all-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    background: rgba(10,11,14,0.4);
+    border: 1px solid var(--brd);
+    transition: all var(--dur-base) var(--ease-out);
+  }
+
+  .forum-all-row:hover {
+    border-color: var(--brd-2);
+  }
+
+  .forum-all-row.on {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  .forum-all-row .check-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 2px solid var(--brd-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--dur-base) var(--ease-spring);
+    flex-shrink: 0;
+  }
+
+  .forum-all-row.on .check-box {
+    background: var(--danger);
+    border-color: var(--danger);
+    box-shadow: 0 0 10px rgba(248,113,113,0.4);
+  }
+
+  .forum-all-row .check-box::after {
+    content: '';
+    width: 4px;
+    height: 8px;
+    border: 2px solid #fff;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+    opacity: 0;
+    transition: opacity var(--dur-fast);
+  }
+
+  .forum-all-row.on .check-box::after {
+    opacity: 1;
+  }
+
+  .forum-all-row span {
+    font-size: 12px;
+    color: var(--txt-2);
+  }
+
+  /* ==========================================================================
+     16. CLONE PAGE — TIMER, PROGRESS, LOG, STATS, ACTIONS
+     ========================================================================== */
+  .tmr-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .tmr {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ac);
+    background: rgba(255,77,95,0.1);
+    border: 1px solid var(--brd);
+    padding: 5px 14px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tdot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ac);
+    animation: dotPulse 1.5s infinite;
+  }
+
+  .pbar-wrap {
+    margin-bottom: 18px;
+  }
+
+  .pbar-lbl {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 9px;
+  }
+
+  .pbar-t {
+    font-size: 12px;
+    color: var(--txt-2);
+    font-family: var(--font-mono);
+  }
+
+  .pbar-p {
+    font-size: 12px;
+    color: var(--ac);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pbar {
+    height: 6px;
+    background: rgba(10,11,14,0.6);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--brd);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,0.35);
+  }
+
+  .pfill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--ac-deep), var(--ac), var(--ice));
+    border-radius: 6px;
+    transition: width var(--dur-slow) var(--ease-out);
+    box-shadow: 0 0 16px rgba(255,77,95,0.7);
+  }
+
+  /* Log console */
+  .log {
+    background: rgba(8,9,12,0.7);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    padding: 18px;
+    height: 260px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.85;
+  }
+
+  .log::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .log::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.14);
+    border-radius: 4px;
+  }
+
+  .le {
+    display: flex;
+    gap: 9px;
+    margin-bottom: 2px;
+    animation: leIn var(--dur-base) var(--ease-out);
+  }
+
+  .le-i {
+    font-size: 11px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .le.ok .le-i { color: var(--ok); }
+  .le.ok .le-m { color: #a7f3d0; }
+  .le.warn .le-i { color: var(--warn); }
+  .le.warn .le-m { color: #fde68a; }
+  .le.error .le-i { color: var(--danger); }
+  .le.error .le-m { color: #fca5a5; }
+  .le.info .le-i { color: var(--ac); }
+  .le.info .le-m { color: var(--ice); }
+  .le.skip .le-i { color: var(--txt-3); }
+  .le.skip .le-m { color: var(--txt-3); }
+  .le.section .le-i { color: var(--ac); }
+  .le.section .le-m { color: var(--ac); font-weight: 700; }
+
+  /* Result stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .stat {
+    background: rgba(10,11,14,0.4);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    padding: 16px;
+    text-align: center;
+    animation: statIn var(--dur-slow) var(--ease-out) backwards;
+    transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-base), box-shadow var(--dur-base);
+  }
+
+  .stat:hover {
+    transform: translateY(-3px);
+    border-color: var(--brd-2);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+  }
+
+  .stat-n {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--ac);
+    font-family: var(--font-mono);
+    text-shadow: 0 0 18px rgba(255,77,95,0.4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-l {
+    font-size: 10px;
+    color: var(--txt-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  .acts {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  /* ==========================================================================
+     17. HISTORY PAGE
+     ========================================================================== */
+  .hist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hist-item {
+    background: rgba(10,11,14,0.4);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-base), box-shadow var(--dur-base);
+  }
+
+  .hist-item:hover {
+    border-color: var(--brd-2);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+  }
+
+  .hist-ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--ok-soft);
+    border: 1px solid var(--ok-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .hist-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hist-route {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hist-route .arr {
+    color: var(--ac);
+  }
+
+  .hist-meta {
+    font-size: 11px;
+    color: var(--txt-3);
+    font-family: var(--font-mono);
+    margin-top: 4px;
+  }
+
+  .hist-stats {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--txt-2);
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+  }
+
+  .hist-stats b {
+    color: var(--ac);
+  }
+
+  .hist-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--txt-3);
+  }
+
+  .hist-empty .ico {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.4;
+  }
+
+  .hist-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+
+  .hist-badge {
+    font-size: 9px;
+    font-family: var(--font-mono);
+    padding: 2px 7px;
+    border-radius: 7px;
+    border: 1px solid var(--brd);
+    color: var(--txt-2);
+    background: rgba(10,11,14,0.4);
+  }
+
+  .hist-badge.ok {
+    color: var(--ok);
+    border-color: var(--ok-line);
+  }
+
+  .hist-badge.warn {
+    color: var(--warn);
+    border-color: var(--warn-line);
+  }
+
+  .hist-dur {
+    font-size: 10px;
+    color: var(--txt-3);
+    font-family: var(--font-mono);
+  }
+
+  /* ==========================================================================
+     18. TUTORIALS PAGE
+     ========================================================================== */
+  .tut-grid {
+    padding: 8px 0;
+  }
+
+  .tut-layout {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 22px;
+    align-items: start;
+  }
+
+  .tut-main {
+    position: relative;
+    perspective: 1400px;
+  }
+
+  .tut-hero-glow {
+    position: absolute;
+    inset: -40px;
+    background: radial-gradient(circle at 50% 35%, rgba(255,77,95,0.2), transparent 65%);
+    filter: blur(34px);
+    z-index: 0;
+    animation: tutGlow 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .tut-stage {
+    position: relative;
+    z-index: 1;
+    transform-style: preserve-3d;
+    transition: transform var(--dur-slower) var(--ease-out);
+  }
+
+  .tut-frame {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(20,22,28,0.6), rgba(10,11,14,0.85));
+    border: 1px solid var(--brd-2);
+    box-shadow: 0 26px 70px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07);
+    aspect-ratio: 16/9;
+    transition: all var(--dur-slower) var(--ease-out);
+  }
+
+  .tut-frame::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--ac), transparent);
+    z-index: 5;
+    animation: tutScan 3s ease-in-out infinite;
+  }
+
+  .tut-vid {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 22px;
+  }
+
+  .tut-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 20px;
+    background: rgba(10,11,14,0.72);
+    border: 1px solid var(--brd-2);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--ac);
+    letter-spacing: 0.05em;
+  }
+
+  .tut-badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    animation: dotPulse 1.8s infinite;
+  }
+
+  /* Video placeholder */
+  .tut-ph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    background: radial-gradient(circle at 50% 45%, rgba(193,19,46,0.28), rgba(10,11,14,0.75));
+  }
+
+  .tut-ph-ring {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,77,95,0.1);
+    border: 2px solid rgba(255,77,95,0.3);
+    animation: tutRing 2.5s ease-in-out infinite;
+  }
+
+  .tut-ph-ring::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: var(--ac);
+    animation: spin 3s linear infinite;
+  }
+
+  .tut-ph-play {
+    font-size: 26px;
+    color: var(--ac);
+    margin-left: 5px;
+    animation: tutPlayBob 2.5s ease-in-out infinite;
+  }
+
+  .tut-ph-title {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--txt-1);
+  }
+
+  .tut-ph-txt {
+    font-size: 12px;
+    color: var(--txt-2);
+    font-family: var(--font-mono);
+  }
+
+  .tut-ph-path {
+    font-size: 11px;
+    color: var(--txt-3);
+    font-family: var(--font-mono);
+    padding: 4px 12px;
+    border-radius: 8px;
+    background: rgba(10,11,14,0.5);
+    border: 1px solid var(--brd);
+  }
+
+  .tut-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 18px;
+    padding: 18px 22px;
+    border-radius: 16px;
+    background: var(--glass);
+    border: 1px solid var(--brd);
+    position: relative;
+    z-index: 1;
+  }
+
+  .tut-info-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tut-info-num {
+    font-family: var(--font-display);
+    font-size: 38px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--ac), var(--ice));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+    flex-shrink: 0;
+    text-shadow: 0 0 22px rgba(255,77,95,0.4);
+  }
+
+  .tut-info-name {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    text-shadow: 0 0 26px rgba(255,77,95,0.3);
+  }
+
+  .tut-info-desc {
+    font-size: 12.5px;
+    color: var(--txt-2);
+    line-height: 1.6;
+  }
+
+  /* Playlist */
+  .tut-playlist {
+    background: var(--glass);
+    border: 1px solid var(--brd);
+    border-radius: 18px;
+    padding: 16px;
+    position: sticky;
+    top: 8px;
+  }
+
+  .tut-pl-head {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--txt-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 6px 12px;
+    font-family: var(--font-mono);
+  }
+
+  .tut-pl-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 13px;
+    cursor: pointer;
+    transition: all var(--dur-base) var(--ease-out);
+    border: 1px solid transparent;
+    margin-bottom: 6px;
+  }
+
+  .tut-pl-item:hover {
+    background: rgba(255,77,95,0.06);
+    border-color: var(--brd);
+  }
+
+  .tut-pl-item.active {
+    background: linear-gradient(135deg, rgba(255,77,95,0.15), rgba(255,77,95,0.05));
+    border-color: rgba(255,77,95,0.3);
+  }
+
+  .tut-pl-num {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(10,11,14,0.5);
+    border: 1px solid var(--brd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    color: var(--txt-2);
+    flex-shrink: 0;
+    transition: all var(--dur-base) var(--ease-out);
+  }
+
+  .tut-pl-item.active .tut-pl-num {
+    background: linear-gradient(135deg, var(--ac), var(--ac-deep));
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(255,77,95,0.3);
+  }
+
+  .tut-pl-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tut-pl-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tut-pl-sub {
+    font-size: 10px;
+    color: var(--txt-3);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+
+  .tut-pl-play {
+    font-size: 11px;
+    color: var(--txt-3);
+    opacity: 0;
+    transition: all var(--dur-base);
+  }
+
+  .tut-pl-item:hover .tut-pl-play,
+  .tut-pl-item.active .tut-pl-play {
+    opacity: 1;
+    color: var(--ac);
+  }
+
+  /* ==========================================================================
+     19. LICENSE PAGE
+     ========================================================================== */
+  .lic-status {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 26px;
+    border-radius: var(--r-lg);
+    background: var(--glass);
+    border: 1px solid var(--brd);
+    margin-bottom: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lic-status.pro {
+    border-color: rgba(251,191,36,0.4);
+    background: linear-gradient(135deg, rgba(251,191,36,0.08), var(--glass));
+  }
+
+  .lic-badge {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: rgba(109,104,117,0.18);
+    border: 1px solid var(--brd);
+    color: var(--txt-2);
+    letter-spacing: 0.08em;
+  }
+
+  .lic-badge.pro {
+    background: linear-gradient(135deg, var(--warn), #f59e0b);
+    border-color: var(--warn);
+    color: #3a2400;
+  }
+
+  .lic-status-main {
+    flex: 1;
+  }
+
+  .lic-status-tier {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    text-shadow: 0 0 26px rgba(255,77,95,0.3);
+  }
+
+  .lic-status-desc {
+    font-size: 12px;
+    color: var(--txt-2);
+    margin-top: 3px;
+  }
+
+  .lic-status-ico {
+    font-size: 32px;
+  }
+
+  .lic-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+
+  .lic-plan {
+    background: var(--glass);
+    border: 1px solid var(--brd);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color var(--dur-base), box-shadow var(--dur-base);
+  }
+
+  .lic-plan:hover {
+    border-color: var(--brd-2);
+  }
+
+  .lic-plan.pro {
+    border-color: rgba(251,191,36,0.35);
+  }
+
+  .lic-plan-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(251,191,36,0.12), transparent 60%);
+    pointer-events: none;
+  }
+
+  .lic-plan-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--brd);
+  }
+
+  .lic-plan-name {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 800;
+    text-shadow: 0 0 26px rgba(255,77,95,0.3);
+  }
+
+  .lic-plan-price {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--txt-2);
+  }
+
+  .lic-plan-badge {
+    font-size: 10px;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    padding: 4px 11px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--warn), #f59e0b);
+    color: #3a2400;
+    letter-spacing: 0.05em;
+  }
+
+  .lic-feat {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 0;
+    font-size: 13px;
+  }
+
+  .lic-feat-i {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .lic-feat.ok .lic-feat-i {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  .lic-feat.ok {
+    color: var(--txt-1);
+  }
+
+  .lic-feat.no .lic-feat-i {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .lic-feat.no {
+    color: var(--txt-3);
+  }
+
+  .lic-buy {
+    display: block;
+    text-align: center;
+    margin-top: 18px;
+    padding: 13px;
+    border-radius: var(--r);
+    background: linear-gradient(135deg, var(--warn), #f59e0b);
+    color: #3a2400;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    transition: all var(--dur-base) var(--ease-out);
+    position: relative;
+    z-index: 1;
+  }
+
+  .lic-buy:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(251,191,36,0.4);
+  }
+
+  .lic-buy:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* ==========================================================================
+     20. MODAL
+     ========================================================================== */
+  .ov {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    background: rgba(8,9,12,0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-base);
+  }
+
+  .ov.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: rgba(16,17,22,0.95);
+    border: 1px solid rgba(248,113,113,0.3);
+    border-radius: var(--r-lg);
+    padding: 32px;
+    max-width: 440px;
+    width: 100%;
+    transform: scale(0.92);
+    transition: transform var(--dur-base) var(--ease-spring);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .ov.open .modal {
+    transform: scale(1);
+  }
+
+  .modal-i {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin: 0 auto 20px;
+    animation: modalBob 2.5s ease-in-out infinite;
+  }
+
+  .modal h3 {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .modal p {
+    font-size: 13px;
+    color: var(--txt-2);
+    text-align: center;
+    line-height: 1.7;
+  }
+
+  .modal-srv {
+    background: rgba(10,11,14,0.5);
+    border: 1px solid var(--brd);
+    border-radius: var(--r);
+    padding: 14px;
+    margin: 16px 0;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    line-height: 1.9;
+  }
+
+  .ms-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+  }
+
+  .ms-l { color: var(--txt-3); }
+  .ms-s { color: var(--ac); }
+  .ms-d { color: var(--danger); }
+
+  .modal-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    margin-top: 20px;
+  }
+
+  .mc {
+    height: 46px;
+    border-radius: var(--r);
+    background: rgba(10,11,14,0.4);
+    border: 1px solid var(--brd);
+    color: var(--txt-2);
+    font-size: 14px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: all var(--dur-base) var(--ease-out);
+    will-change: transform;
+  }
+
+  .mc:hover {
+    border-color: var(--txt-2);
+    color: var(--txt-1);
+  }
+
+  .mok {
+    height: 46px;
+    border-radius: var(--r);
+    background: linear-gradient(135deg, var(--danger), #d61e42);
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: all var(--dur-base) var(--ease-out);
+    will-change: transform;
+  }
+
+  .mok:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(248,113,113,0.35);
+  }
+
+  /* ==========================================================================
+     21. TOAST
+     ========================================================================== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: var(--z-toast);
+    background: rgba(16,17,22,0.95);
+    border: 1px solid var(--brd-2);
+    border-radius: var(--r);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all var(--dur-slow) var(--ease-spring);
+    max-width: 330px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .toast.success { border-color: var(--ok-line); }
+  .toast.error { border-color: var(--danger-line); }
+
+  .toast.success #toast-i { color: var(--ok); }
+  .toast.error #toast-i { color: var(--danger); }
+  .toast.info #toast-i { color: var(--ac); }
+
+  .spin {
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  .pulse-i {
+    animation: dotPulse 2s infinite;
+  }
+
+  /* ==========================================================================
+     22. DISCORD CTA BUTTON
+     ========================================================================== */
+  .disc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 20px;
+    border-radius: var(--r);
+    background: linear-gradient(135deg, #5865F2, #454fc4);
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all var(--dur-base) var(--ease-out);
+    box-shadow: 0 8px 24px rgba(88,101,242,0.3);
+  }
+
+  .disc-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(88,101,242,0.45);
+  }
+
+  .disc-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: #fff;
+  }
+
+  /* ==========================================================================
+     23. LANGUAGE BUTTON (titlebar)
+     ========================================================================== */
+  .lang-btn {
+    font-size: 14px !important;
+  }
+
+  .lang-btn:hover {
+    background: rgba(255,77,95,0.12) !important;
+  }
+
+  /* ==========================================================================
+     24. ONBOARDING
+     ========================================================================== */
+  .ob-ov {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-ob);
+    background: rgba(8,9,12,0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-slow);
+  }
+
+  .ob-ov.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .ob-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    background: linear-gradient(135deg, rgba(20,22,28,0.75), rgba(10,11,14,0.88));
+    border: 1px solid var(--brd-2);
+    border-radius: 28px;
+    padding: 40px 36px 30px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    transform: scale(0.9) translateY(20px);
+    transition: transform var(--dur-slower) var(--ease-spring);
+  }
+
+  .ob-ov.show .ob-card {
+    transform: scale(1) translateY(0);
+  }
+
+  .ob-glow {
+    position: absolute;
+    top: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255,77,95,0.28), transparent 70%);
+    filter: blur(30px);
+    animation: tutGlow 4s ease-in-out infinite;
+  }
+
+  .ob-slides {
+    position: relative;
+    min-height: 200px;
+    z-index: 1;
+  }
+
+  .ob-slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    opacity: 0;
+    transform: translateX(30px);
+    transition: all var(--dur-slow) var(--ease-out);
+    pointer-events: none;
+  }
+
+  .ob-slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+
+  .ob-slide.prev {
+    transform: translateX(-30px);
+  }
+
+  .ob-ico {
+    font-size: 54px;
+    margin-bottom: 18px;
+    animation: obBob 2.5s ease-in-out infinite;
+  }
+
+  .ob-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    text-shadow: 0 0 26px rgba(255,77,95,0.3);
+  }
+
+  .ob-text {
+    font-size: 14px;
+    color: var(--txt-2);
+    line-height: 1.7;
+    max-width: 340px;
+  }
+
+  .ob-dots {
+    display: flex;
+    justify-content: center;
+    gap: 9px;
+    margin: 26px 0 22px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .ob-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--brd-2);
+    cursor: pointer;
+    transition: all var(--dur-base) var(--ease-out);
+    border: none;
+    padding: 0;
+  }
+
+  .ob-dot.active {
+    background: var(--ac);
+    width: 24px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(255,77,95,0.5);
+  }
+
+  .ob-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 1;
+  }
+
+  .ob-skip {
+    background: none;
+    border: none;
+    color: var(--txt-3);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-body);
+    padding: 10px;
+    transition: color var(--dur-base);
+  }
+
+  .ob-skip:hover {
+    color: var(--txt-1);
+  }
+
+  .ob-next {
+    padding: 13px 32px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, var(--ac-deep), var(--ac-glow), var(--ac));
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: all var(--dur-base) var(--ease-out);
+    box-shadow: 0 8px 24px rgba(255,77,95,0.35);
+  }
+
+  .ob-next:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(255,77,95,0.5);
+  }
+
+  /* ==========================================================================
+     25. MICRO-INTERACTIONS
+     Press states for all interactive surfaces
+     ========================================================================== */
+  .btn,
+  .btn2,
+  .side-btn,
+  .mc,
+  .mok {
+    will-change: transform;
+  }
+
+  .btn:active,
+  .btn2:active,
+  .side-btn:active,
+  .mc:active,
+  .mok:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* ==========================================================================
+     26. MINI MODE (collapsed sidebar)
+     ========================================================================== */
+  body.mini .side {
+    --side-w: var(--side-w-mini);
+    width: var(--side-w-mini);
+    padding: 18px 8px;
+  }
+
+  body.mini .side-logo .t,
+  body.mini .side-logo .s,
+  body.mini .nav-i span:not(.nav-n):not(.nav-ico),
+  body.mini .side-user,
+  body.mini .side-btns,
+  body.mini .side-disc span,
+  body.mini .side-copy,
+  body.mini .side-lang,
+  body.mini .nav-label {
+    display: none;
+  }
+
+  body.mini .side-logo {
+    justify-content: center;
+    padding: 0 0 18px;
+  }
+
+  body.mini .nav-i {
+    justify-content: center;
+    padding: 12px 0;
+  }
+
+  body.mini .nav-ico {
+    display: none;
+  }
+
+  body.mini .side-disc {
+    padding: 10px 0;
+  }
+
+  body.mini .side-disc svg {
+    margin: 0 auto;
+  }
+
+  /* ==========================================================================
+     27. KEYFRAMES
+     ========================================================================== */
+  @keyframes starsTwinkle {
+    0%   { opacity: 0.06; }
+    50%  { opacity: 0.18; }
+    100% { opacity: 0.10; }
+  }
+
+  @keyframes auraDrift {
+    0%   { transform: translate3d(-1.2%, -0.8%, 0) scale(1); }
+    50%  { transform: translate3d(1.3%, 0.9%, 0) scale(1.06); }
+    100% { transform: translate3d(-0.7%, 1.1%, 0) scale(1.02); }
+  }
+
+  @keyframes discPulse {
+    0%, 100% { box-shadow: 0 6px 18px rgba(88,101,242,0.35), 0 0 0 0 rgba(88,101,242,0.5); }
+    50%      { box-shadow: 0 6px 24px rgba(88,101,242,0.6), 0 0 0 8px rgba(88,101,242,0); }
+  }
+
+  @keyframes discShine {
+    0%       { left: -100%; }
+    50%,100% { left: 200%; }
+  }
+
+  @keyframes discBounce {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    25%      { transform: translateY(-2px) rotate(-8deg); }
+    75%      { transform: translateY(-2px) rotate(8deg); }
+  }
+
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,77,95,0.5); }
+    50%      { box-shadow: 0 0 0 7px rgba(255,77,95,0); }
+  }
+
+  @keyframes leIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes statIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes warnIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes userIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes modalBob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+  }
+
+  @keyframes btnFlow {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+  }
+
+  @keyframes tutGlow {
+    0%, 100% { opacity: 0.55; transform: scale(1); }
+    50%      { opacity: 1; transform: scale(1.06); }
+  }
+
+  @keyframes tutScan {
+    0%, 100% { opacity: 0.25; }
+    50%      { opacity: 0.9; }
+  }
+
+  @keyframes tutRing {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,77,95,0.4); }
+    50%      { box-shadow: 0 0 0 14px rgba(255,77,95,0); }
+  }
+
+  @keyframes tutPlayBob {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.1); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes obBob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+
+  /* Staggered entrance for stat cards */
+  .qstat:nth-child(2) { animation-delay: 0.06s; }
+  .qstat:nth-child(3) { animation-delay: 0.12s; }
+  .qstat:nth-child(4) { animation-delay: 0.18s; }
+  .stat:nth-child(2)  { animation-delay: 0.06s; }
+  .stat:nth-child(3)  { animation-delay: 0.12s; }
+  .stat:nth-child(4)  { animation-delay: 0.18s; }
+
+  /* ==========================================================================
+     28. RESPONSIVE DESIGN
+     ========================================================================== */
+
+  /* ≤ 1200px — tighten paddings */
+  @media (max-width: 1200px) {
+    .content {
+      padding: 24px 26px;
+    }
+    .tut-layout {
+      grid-template-columns: 1fr 240px;
+    }
+  }
+
+  /* ≤ 1024px — playlist drops below */
+  @media (max-width: 1024px) {
+    .tut-layout {
+      grid-template-columns: 1fr;
+    }
+    .tut-playlist {
+      position: static;
+    }
+  }
+
+  /* ≤ 880px — stack tutorials, shrink title */
+  @media (max-width: 880px) {
+    .tut-layout {
+      grid-template-columns: 1fr;
+    }
+    .page-ttl {
+      font-size: 22px;
+    }
+    .qstats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* ≤ 680px — collapse grids, hide arrows */
+  @media (max-width: 680px) {
+    .srv-grid {
+      grid-template-columns: 1fr;
+    }
+    .srv-arr {
+      display: none;
+    }
+    .tg-grid {
+      grid-template-columns: 1fr;
+    }
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .lic-compare {
+      grid-template-columns: 1fr;
+    }
+    .content {
+      padding: 20px 16px;
+    }
+    .modal {
+      padding: 26px 20px;
+    }
+    .ob-card {
+      padding: 32px 24px 24px;
+    }
+    .hist-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .acts {
+      flex-direction: column;
+    }
+  }
+
+  /* ≤ 480px — single column stats, compact controls */
+  @media (max-width: 480px) {
+    .qstats {
+      grid-template-columns: 1fr;
+    }
+    .stats {
+      grid-template-columns: 1fr;
+    }
+    .page-ttl {
+      font-size: 20px;
+    }
+    .page-sub {
+      font-size: 12px;
+    }
+    .manual {
+      flex-direction: column;
+    }
+    .manual button {
+      width: 100%;
+    }
+    .modal-btns {
+      grid-template-columns: 1fr;
+    }
+    .ob-ico {
+      font-size: 44px;
+    }
+    .ob-title {
+      font-size: 20px;
+    }
+  }
+
+  /* Landscape, short-height windows — keep content usable */
+  @media (max-height: 620px) and (min-width: 700px) {
+    .content {
+      padding-top: 16px;
+    }
+    .page-head {
+      margin-bottom: 16px;
+    }
+    .side {
+      padding-top: 14px;
+    }
+  }
+
+  /* ==========================================================================
+     29. RTL SUPPORT
+     Mirroring, typography and direction for Arabic.
+     ========================================================================== */
+  html[dir="rtl"] body {
+    font-family: var(--font-ar);
+  }
+
+  html[dir="rtl"] .side {
+    border-right: none;
+    border-left: 1px solid var(--brd);
+  }
+
+  html[dir="rtl"] .iico {
+    left: auto;
+    right: 15px;
+  }
+
+  html[dir="rtl"] .inp {
+    padding: 13px 42px 13px 15px;
+  }
+
+  html[dir="rtl"] .srv-arr {
+    transform: scaleX(-1);
+  }
+
+  html[dir="rtl"] .nav-i,
+  html[dir="rtl"] .side-user,
+  html[dir="rtl"] .tg,
+  html[dir="rtl"] .hist-item {
+    flex-direction: row;
+  }
+
+  html[dir="rtl"] .le {
+    flex-direction: row;
+  }
+
+  html[dir="rtl"] .toast {
+    right: auto;
+    left: 24px;
+  }
+
+  html[dir="rtl"] .f-lbl,
+  html[dir="rtl"] .page-sub,
+  html[dir="rtl"] .hint {
+    font-family: var(--font-ar);
+  }
+
+  html[dir="rtl"] .dd-item,
+  html[dir="rtl"] .srv-box {
+    flex-direction: row;
+  }
+
+  html[dir="rtl"] .content {
+    direction: rtl;
+  }
+
+  html[dir="rtl"] .log {
+    direction: ltr;
+    text-align: left;
+  }
+
+  html[dir="rtl"] .srv-id,
+  html[dir="rtl"] .hist-meta {
+    direction: ltr;
+    text-align: right;
+  }
+
+  html[dir="rtl"] .nav-i.active::before {
+    left: auto;
+    right: -14px;
+  }
+
+  html[dir="rtl"] .tut-badge {
+    left: auto;
+    right: 14px;
+  }
+
+  html[dir="rtl"] .ob-slide {
+    transform: translateX(-30px);
+  }
+
+  html[dir="rtl"] .ob-slide.active {
+    transform: translateX(0);
+  }
+
+  html[dir="rtl"] .msg-slider-val {
+    text-align: left;
+  }
+
+  html[dir="rtl"] .side-disc,
+  html[dir="rtl"] .side-btn {
+    letter-spacing: 0;
+  }
+
+  /* Keep the language switch pill LTR regardless of document direction */
+  html[dir="rtl"] .lang-track {
+    direction: ltr;
+  }
+
+  /* ==========================================================================
+     30. ACCESSIBILITY — REDUCED MOTION
+     ========================================================================== */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .bg-aura,
+    .bg-img::before,
+    .side-disc {
+      animation: none !important;
+    }
+  }
+
+  /* ==========================================================================
+     31. HIGH CONTRAST FALLBACK
+     Slightly stronger borders when forced-colors is active.
+     ========================================================================== */
+  @media (forced-colors: active) {
+    .glass,
+    .srv-box,
+    .tg,
+    .inp,
+    .btn2,
+    .mc {
+      border: 1px solid ButtonText;
+    }
+  }
+
+  /* ==========================================================================
+     32. UTILITIES
+     ========================================================================== */
+  .u-mono { font-family: var(--font-mono); }
+  .u-bold { font-weight: 700; }
+  .u-ac   { color: var(--ac); }
+  .u-dim  { color: var(--txt-3); }
+  .u-ok   { color: var(--ok); }
+  .u-warn { color: var(--warn); }
+  .u-danger { color: var(--danger); }
+  .u-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .u-clickable { cursor: pointer; }
+  .u-hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="bg-img"></div>
+<div class="bg-aura"></div>
+
+<!-- Titlebar -->
+<div class="titlebar" id="titlebar">
+  <div class="tb-brand"><span><b>Abudeem</b> · Cloner</span></div>
+  <div class="tb-ctrl">
+    <button class="tb-btn lang-btn" onclick="toggleLang()" title="Language" id="lang-btn"><span id="lang-flag">🇺🇸</span></button>
+    <button class="tb-btn" onclick="toggleSound()" title="Sound" id="sound-btn">🔊</button>
+    <button class="tb-btn" onclick="toggleMini()" title="Mini Mode">◧</button>
+    <button class="tb-btn" onclick="winMin()">─</button>
+    <button class="tb-btn" onclick="winMax()">□</button>
+    <button class="tb-btn x" onclick="winClose()">✕</button>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <div class="side">
+    <div class="side-logo">
+      
+      <div><div class="t">Abudeem Cloner</div><div class="s">AbudeemDEV</div></div>
+    </div>
+    <!-- Language switch -->
+    <div class="side-lang" id="lang-switch" role="button" tabindex="0"
+         onclick="toggleLang()"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleLang();}"
+         title="English / العربية"
+         aria-label="Switch language">
+      <div class="lang-track">
+        <div class="lang-knob"></div>
+        <span class="lang-opt lang-en">EN</span>
+        <span class="lang-opt lang-ar">عربي</span>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="nav-label" data-i18n="nav.steps">STEPS</div>
+      <div class="nav-i active" id="nav-auth" onclick="goPage('auth')"><div class="nav-n">1</div><span class="nav-ico">🔑</span><span data-i18n="nav.auth">Authentication</span></div>
+      <div class="nav-i locked" id="nav-servers" onclick="goPage('servers')"><div class="nav-n">2</div><span class="nav-ico">🖥️</span><span data-i18n="nav.servers">Servers</span></div>
+      <div class="nav-i locked" id="nav-options" onclick="goPage('options')"><div class="nav-n">3</div><span class="nav-ico">⚙️</span><span data-i18n="nav.options">Options</span></div>
+      <div class="nav-i locked" id="nav-clone" onclick="goPage('clone')"><div class="nav-n">4</div><span class="nav-ico">⚡</span><span data-i18n="nav.clone">Clone</span></div>
+      <div class="nav-label" data-i18n="nav.more" style="margin-top:14px">MORE</div>
+      <div class="nav-i" id="nav-history" onclick="goPage('history')"><div class="nav-n">★</div><span class="nav-ico">📜</span><span data-i18n="nav.history">History</span></div>
+      <div class="nav-i" id="nav-tutorials" onclick="goPage('tutorials')"><div class="nav-n">▶</div><span class="nav-ico">🎬</span><span data-i18n="nav.tutorials">Tutorials</span></div>
+    </div>
+    <div class="side-foot">
+      <div class="side-user" id="side-user">
+        <div class="av" id="su-av">?</div>
+        <div style="flex:1;min-width:0"><div class="nm" id="su-nm">—</div><div class="st" data-i18n="side.connected">● Connected</div></div>
+      </div>
+      <a href="https://discord.gg/Abudeem" target="_blank" class="side-disc"><svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span data-i18n="auth.join">Join Abudeem Discord</span></a>
+      <div class="side-btns">
+        <button class="side-btn" onclick="newSession()" title="Start over" data-i18n="side.new">🔄 New</button>
+        <button class="side-btn" onclick="obShow()" title="Show tour" data-i18n="side.tour">📖 Tour</button>
+        <button class="side-btn dgr" onclick="logout()" title="Logout" data-i18n="side.exit">⎋ Exit</button>
+      </div>
+      <div class="side-copy">
+        <a href="https://Abudeemdev.xyz" target="_blank">Abudeemdev.xyz</a>
+        <div class="cc">© 2024 AbudeemDEV</div>
+        <div class="cm" data-i18n="side.motto">One Mind · One Goal · One Crew</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- AUTH PAGE -->
+    <div class="page active" id="page-auth">
+      <div class="page-head">
+        <div class="page-ttl"><div class="ico">🔑</div><span data-i18n="auth.title">Authentication</span></div>
+        <div class="page-sub" data-i18n="auth.sub">Connect your Discord account to begin</div>
+      </div>
+      <div class="glass">
+        <div class="info"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg><span data-i18n="auth.info">Token is sent only to your local server — never to any third-party.</span></div>
+        <div class="field">
+          <label class="f-lbl"><span data-i18n="auth.tokenLabel">User Token</span> <span class="req">*</span></label>
+          <div class="iwrap"><svg class="iico" viewBox="0 0 24 24" fill="currentColor"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg><input class="inp" type="password" id="token" placeholder="mfa.xxxxxxxxxxx..." data-i18n-ph="" autocomplete="off"/></div>
+          <span class="hint" data-i18n="auth.tokenHint">Discord → Settings → Advanced → Developer Mode → Copy Token</span>
+        </div>
+        <div class="check-row" id="save-token-row" onclick="toggleSaveToken()" style="margin-bottom:18px"><div class="check-box"></div><span data-i18n="auth.remember">Remember my token on this device</span></div>
+        <button class="btn" onclick="doLogin()" id="btn-login"><span class="btn-in"><svg viewBox="0 0 24 24"><path d="M10 17v-3H3v-4h7V7l5 5-5 5zm9 2H12v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-7v2h7v14z"/></svg><span data-i18n="auth.connect">Connect Account</span></span></button>
+      </div>
+      
+    </div>
+
+    <!-- SERVERS PAGE -->
+    <div class="page" id="page-servers">
+      <div class="page-head">
+        <div class="page-ttl"><div class="ico">🖥️</div><span data-i18n="srv.title">Select Servers</span></div>
+        <div class="page-sub" data-i18n="srv.sub">Choose source and target servers</div>
+      </div>
+      <div class="qstats">
+        <div class="qstat"><div class="qstat-n" id="qs-total">0</div><div class="qstat-l" data-i18n="srv.total">Total Servers</div></div>
+        <div class="qstat"><div class="qstat-n" id="qs-admin">0</div><div class="qstat-l" data-i18n="srv.admin">Admin Access</div></div>
+        <div class="qstat"><div class="qstat-n" id="qs-owner">0</div><div class="qstat-l" data-i18n="srv.owned">Owned</div></div>
+        <div class="qstat"><div class="qstat-n" id="qs-clones">0</div><div class="qstat-l" data-i18n="srv.clones">Past Clones</div></div>
+      </div>
+      <div class="glass">
+        <div class="srv-grid">
+          <div>
+            <div class="f-lbl" style="margin-bottom:8px" data-i18n="srv.source">📦 Source</div>
+            <div class="dd-wrap">
+              <div class="srv-box" id="src-box" onclick="toggleDD('src')"><span class="srv-ph" data-i18n="srv.selSource">Select source...</span></div>
+              <div class="dd-list" id="src-dd"><div class="dd-search"><input type="text" placeholder="🔍 Search..." data-i18n-ph="srv.search" oninput="filterDD('src',this.value)" onclick="event.stopPropagation()"/></div><div class="dd-items" id="src-items"></div></div>
+            </div>
+            <div class="manual"><input type="text" id="src-man" placeholder="Or paste Server ID..." data-i18n-ph="srv.pasteId" maxlength="20" oninput="onMan('src',this.value)" onkeydown="if(event.key==='Enter')applyMan('src')"/><button onclick="applyMan('src')" data-i18n="srv.useId">Use ID</button></div>
+          </div>
+          <div class="srv-arr">→</div>
+          <div>
+            <div class="f-lbl" style="margin-bottom:8px"><span style="color:var(--danger)">⚠</span> <span data-i18n="srv.target">Target</span> <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-3);font-size:10px" data-i18n="srv.targetHint">(admin only)</span></div>
+            <div class="dd-wrap">
+              <div class="srv-box" id="dst-box" onclick="toggleDD('dst')"><span class="srv-ph" data-i18n="srv.selTarget">Select target...</span></div>
+              <div class="dd-list" id="dst-dd"><div class="dd-search"><input type="text" placeholder="🔍 Search..." data-i18n-ph="srv.search" oninput="filterDD('dst',this.value)" onclick="event.stopPropagation()"/></div><div class="dd-items" id="dst-items"></div></div>
+            </div>
+            <div class="manual"><input type="text" id="dst-man" placeholder="Or paste Server ID..." data-i18n-ph="srv.pasteId" maxlength="20" oninput="onMan('dst',this.value)" onkeydown="if(event.key==='Enter')applyMan('dst')"/><button onclick="applyMan('dst')" data-i18n="srv.useId">Use ID</button></div>
+          </div>
+        </div>
+        <div class="div"></div>
+        <button class="btn" onclick="goOptions()" id="btn-srv" disabled><span class="btn-in"><span data-i18n="srv.continue">Continue</span><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></span></button>
+      </div>
+    </div>
+
+    <!-- OPTIONS PAGE -->
+    <div class="page" id="page-options">
+      <div class="page-head">
+        <div class="page-ttl"><div class="ico">⚙️</div><span data-i18n="opt.title">Clone Options</span></div>
+        <div class="page-sub" data-i18n="opt.sub">Choose what to copy to the target</div>
+      </div>
+      <div class="glass">
+        <div class="tg-grid" id="opts">
+          <div class="tg on" data-o="settings" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.settings">Settings</div><div class="tg-ds" data-i18n="opt.settingsD">Name, icon, banner</div></div><span class="tg-em">🏠</span></div>
+          <div class="tg on" data-o="roles" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.roles">Roles</div><div class="tg-ds" data-i18n="opt.rolesD">Perms, colors, order</div></div><span class="tg-em">🎭</span></div>
+          <div class="tg on" data-o="channels" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.channels">Channels</div><div class="tg-ds" data-i18n="opt.channelsD">Text, voice, forums</div></div><span class="tg-em">📺</span></div>
+          <div class="tg on" data-o="emojis" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.emojis">Emojis</div><div class="tg-ds" data-i18n="opt.emojisD">Custom emojis</div></div><span class="tg-em">😄</span></div>
+          <div class="tg on" data-o="stickers" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.stickers">Stickers</div><div class="tg-ds" data-i18n="opt.stickersD">Sticker packs</div></div><span class="tg-em">🎨</span></div>
+          <div class="tg on" data-o="soundboard" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.soundboard">Soundboard</div><div class="tg-ds" data-i18n="opt.soundboardD">Custom sounds</div></div><span class="tg-em">🔊</span></div>
+          <div class="tg" data-o="bans" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.bans">Bans</div><div class="tg-ds" data-i18n="opt.bansD">Ban list</div></div><span class="tg-em">🔨</span></div>
+          <div class="tg" data-o="messages" onclick="tog(this)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" data-i18n="opt.messages">Messages</div><div class="tg-ds" id="msg-desc" data-i18n="opt.messagesD">Last 20 per channel</div></div><span class="tg-em">💬</span></div>
+        </div>
+
+        <!-- Message count slider (only relevant when Messages is on) -->
+        <div id="msg-slider-wrap" class="msg-slider" style="display:none">
+          <div class="msg-slider-head">
+            <span class="msg-slider-lbl" data-i18n="opt.msgCount">Messages per channel</span>
+            <span class="msg-slider-val" id="msg-count-val">20</span>
+          </div>
+          <input type="range" min="20" max="80" value="20" step="5" id="msg-range" class="range-input" oninput="onMsgRange(this.value)"/>
+          <div class="msg-slider-foot">
+            <span style="color:var(--ok)">20</span>
+            <span style="color:var(--text-3)">·</span>
+            <span style="color:var(--warn)">50</span>
+            <span style="color:var(--text-3)">·</span>
+            <span style="color:var(--danger)">80</span>
+          </div>
+          <div class="msg-warn" id="msg-warn"></div>
+        </div>
+
+        <!-- Forum posts slider (only relevant when Messages is on, for forum channels) -->
+        <div id="forum-slider-wrap" class="msg-slider" style="display:none;margin-top:12px">
+          <div class="msg-slider-head">
+            <span class="msg-slider-lbl" data-i18n="opt.forumCount">Forum posts per forum</span>
+            <span class="msg-slider-val" id="forum-count-val" style="color:var(--ok)">5</span>
+          </div>
+          <input type="range" min="5" max="25" value="5" step="1" id="forum-range" class="range-input" oninput="onForumRange(this.value)"/>
+          <div class="msg-slider-foot">
+            <span style="color:var(--ok)">5</span>
+            <span style="color:var(--text-3)">·</span>
+            <span style="color:var(--warn)">15</span>
+            <span style="color:var(--text-3)">·</span>
+            <span style="color:var(--danger)" data-i18n="opt.all">ALL</span>
+          </div>
+          <div class="forum-all-row" onclick="toggleForumAll()">
+            <div class="check-box" id="forum-all-box"></div>
+            <span data-i18n="opt.forumAll">Copy ALL posts (slow on big forums)</span>
+          </div>
+          <div class="msg-warn" id="forum-warn"></div>
+        </div>
+
+        <div class="div"></div>
+        <div class="glass danger-g" style="margin-bottom:0;padding:18px">
+          <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px"><div class="page-ttl" style="font-size:15px;color:var(--danger)" data-i18n="opt.danger">⚠️ Danger Zone</div></div>
+          <div class="tg dgr" data-o="wipe" onclick="tog(this)" style="border-color:rgba(255,107,107,0.2)"><div class="tg-chk"></div><div class="tg-info"><div class="tg-nm" style="color:var(--danger)" data-i18n="opt.wipe">Wipe Target First</div><div class="tg-ds" data-i18n="opt.wipeD">Delete all before cloning</div></div><span class="tg-em">🗑️</span></div>
+        </div>
+        <div style="margin-top:18px"><button class="btn" onclick="showModal()"><span class="btn-in"><svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg><span data-i18n="opt.start">Start Cloning</span></span></button></div>
+      </div>
+    </div>
+
+    <!-- CLONE PAGE -->
+    <div class="page" id="page-clone">
+      <div class="page-head">
+        <div class="page-ttl"><div class="ico pulse-i" id="prog-ico">⚡</div><span id="prog-ttl" data-i18n="clone.title">Cloning...</span></div>
+        <div class="page-sub" id="prog-sub" data-i18n="clone.sub">Initializing</div>
+      </div>
+      <div class="glass">
+        <div class="tmr-row"><div class="tmr"><div class="tdot" id="tdot"></div><span id="timer">0:00</span></div><div style="font-size:11px;color:var(--text-3);font-family:'JetBrains Mono',monospace" id="opcount">Processing...</div></div>
+        <div class="pbar-wrap"><div class="pbar-lbl"><span class="pbar-t" id="plabel">Starting...</span><span class="pbar-p" id="ppct">0%</span></div><div class="pbar"><div class="pfill" id="pfill"></div></div></div>
+        <div class="log" id="log"></div>
+        <div class="stats" id="stats" style="display:none"></div>
+        <div id="errwrap" style="display:none;text-align:center;margin-top:14px"><span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.3);color:var(--danger);font-size:12px;font-family:'JetBrains Mono',monospace;padding:6px 14px;border-radius:20px">✗ <span id="errcount">0</span> errors</span></div>
+        <div class="acts" id="actions" style="display:none">
+          <button class="btn2 ok2" onclick="newSession()"><svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg><span data-i18n="clone.newSession">New Session</span></button>
+          <button class="btn2" onclick="exportLog()"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg><span data-i18n="clone.export">Export Log</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div class="page" id="page-history">
+      <div class="page-head">
+        <div class="page-ttl"><div class="ico">📜</div><span data-i18n="hist.title">Clone History</span></div>
+        <div class="page-sub" data-i18n="hist.sub">Your past clone operations on this device</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn2 dgr" style="flex:0;padding:0 18px" onclick="clearHistory()"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg><span data-i18n="hist.clear">Clear All</span></button></div>
+      <div class="hist-list" id="hist-list"></div>
+    </div>
+
+    <!-- TUTORIALS PAGE -->
+    <div class="page" id="page-tutorials">
+      <div class="page-head">
+        <div class="page-ttl"><div class="ico">🎬</div><span data-i18n="tut.title">Video Tutorials</span></div>
+        <div class="page-sub" data-i18n="tut.sub">Learn how to use Abudeem Cloner step by step</div>
+      </div>
+      <div class="tut-grid" id="tut-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="ov" id="modal">
+  <div class="modal">
+    <div class="modal-i">⚠️</div>
+    <h3 data-i18n="modal.title">Confirm Clone</h3>
+    <p>This action is <strong style="color:var(--danger)">irreversible</strong>. The target server will be modified.</p>
+    <div class="modal-srv"><div class="ms-row"><span class="ms-l" data-i18n="modal.source">Source:</span><span class="ms-s" id="m-src">—</span></div><div class="ms-row"><span class="ms-l" data-i18n="modal.target">Target:</span><span class="ms-d" id="m-dst">—</span></div></div>
+    <div class="modal-btns"><button class="mc" onclick="closeModal()" data-i18n="modal.cancel">Cancel</button><button class="mok" onclick="startClone()" data-i18n="modal.confirm">Clone Now</button></div>
+  </div>
+</div>
+
+<!-- Onboarding (first launch) -->
+<div class="ob-ov" id="onboarding">
+  <div class="ob-card">
+    <div class="ob-glow"></div>
+    <div class="ob-slides" id="ob-slides">
+      <div class="ob-slide active" data-step="0">
+        <div class="ob-ico">👋</div>
+        <div class="ob-title" data-i18n="ob.welcome">Welcome to Abudeem Cloner</div>
+        <div class="ob-text" data-i18n="ob.welcomeT">The easiest way to clone any Discord server — roles, channels, emojis, messages and more.</div>
+      </div>
+      <div class="ob-slide" data-step="1">
+        <div class="ob-ico">🔑</div>
+        <div class="ob-title" data-i18n="ob.step1">1. Connect</div>
+        <div class="ob-text" data-i18n="ob.step1T">Paste your Discord token to log in. Your token stays on your device — never shared.</div>
+      </div>
+      <div class="ob-slide" data-step="2">
+        <div class="ob-ico">🖥️</div>
+        <div class="ob-title" data-i18n="ob.step2">2. Pick Servers</div>
+        <div class="ob-text" data-i18n="ob.step2T">Choose the server to copy from, and the one to copy to (where you're admin).</div>
+      </div>
+      <div class="ob-slide" data-step="3">
+        <div class="ob-ico">⚡</div>
+        <div class="ob-title" data-i18n="ob.step3">3. Clone</div>
+        <div class="ob-text" data-i18n="ob.step3T">Pick what to copy and hit clone. Watch the magic happen in real time!</div>
+      </div>
+    </div>
+    <div class="ob-dots" id="ob-dots">
+      <span class="ob-dot active" onclick="obGo(0)"></span>
+      <span class="ob-dot" onclick="obGo(1)"></span>
+      <span class="ob-dot" onclick="obGo(2)"></span>
+      <span class="ob-dot" onclick="obGo(3)"></span>
+    </div>
+    <div class="ob-actions">
+      <button class="ob-skip" onclick="obFinish()" data-i18n="ob.skip">Skip</button>
+      <button class="ob-next" onclick="obNext()" id="ob-next" data-i18n="ob.next">Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toast-i">✓</span><span id="toast-m">Done</span></div>
+
+<script>// ── State ──
+const BACKEND='';
+let TOKEN='',GUILDS=[],SRC=null,DST=null,SAVE_TOKEN=false,HISTORY=[],BLACKLIST=[];
+let OPTS={settings:true,roles:true,channels:true,emojis:true,stickers:true,soundboard:true,bans:false,messages:false,wipe:false,msgCount:20,forumCount:5,forumAll:false};
+let stats={roles:0,categories:0,channels:0,emojis:0,stickers:0,soundboard:0,bans:0,messages:0,errors:0,skipped:0};
+let logEl,pfill,plabel,ppct,logLines=[],tInt=null,tStart=0,opsDone=0,sse=null,USER=null;
+const PLABELS={"12":"Wipe done","20":"Settings copied","40":"Roles cloned","62":"Channels created","78":"Stickers uploaded","92":"Messages copied","99":"Emojis uploaded","100":"Complete!"};
+
+// ── Electron ──
+if(window.electronAPI||navigator.userAgent.includes('Electron')){document.getElementById('titlebar').classList.add('on');}
+function winMin(){window.electronAPI?.minimize();}
+function winMax(){window.electronAPI?.maximize();}
+function winClose(){window.electronAPI?.close();}
+function toggleMini(){document.body.classList.toggle('mini');}
+
+// ── Init: load config (saved token + history) ──
+async function init(){
+  const sb=document.getElementById('sound-btn'); if(sb)sb.textContent=SOUND_ON?'🔊':'🔇';
+  maybeShowOnboarding();
+  initInteractiveSounds();
+  try{
+    const res=await fetch(`${BACKEND}/api/config`);
+    const cfg=await res.json();
+    HISTORY=cfg.history||[];
+    if(cfg.save_token){
+      SAVE_TOKEN=true;
+      const r=document.getElementById('save-token-row'); if(r)r.classList.add('on');
+      if(cfg.token){ const tk=document.getElementById('token'); if(tk)tk.value=cfg.token; TOKEN=cfg.token; }
+    }
+    renderHistory();
+    const qc=document.getElementById('qs-clones'); if(qc)qc.textContent=HISTORY.length;
+  }catch(e){ console.error('init/config load failed:',e); }
+}
+// Run init after DOM is ready
+if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',init); } else { init(); }
+
+// ── Content protection (deter casual copying/inspection) ──
+(function(){
+  // Disable right-click context menu
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  // Block devtools / view-source / save shortcuts
+  document.addEventListener('keydown', e => {
+    const k=(e.key||'').toLowerCase();
+    if(k==='f12') { e.preventDefault(); return; }
+    if(e.ctrlKey && e.shiftKey && (k==='i'||k==='j'||k==='c')) { e.preventDefault(); return; }
+    if(e.ctrlKey && (k==='u'||k==='s'||k==='p')) { e.preventDefault(); return; }  // view-source/save/print
+  });
+  // Prevent text selection & dragging of UI (logs/inputs stay usable below)
+  document.addEventListener('dragstart', e => {
+    if(e.target.tagName!=='INPUT' && e.target.tagName!=='TEXTAREA') e.preventDefault();
+  });
+})();
+
+// ── Sound system (Web Audio — no external files) ──
+let SOUND_ON=true;
+try{ SOUND_ON=localStorage.getItem('Abudeem_sound')!=='off'; }catch{}
+let _audioCtx=null;
+function _ctx(){
+  if(!_audioCtx){ try{_audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch{} }
+  if(_audioCtx && _audioCtx.state==='suspended'){ _audioCtx.resume().catch(()=>{}); }
+  return _audioCtx;
+}
+function playTone(freq,dur,type='sine',vol=0.15,delay=0){
+  if(!SOUND_ON)return;
+  const ctx=_ctx(); if(!ctx)return;
+  try{
+    const t=ctx.currentTime+delay;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type=type; osc.frequency.setValueAtTime(freq,t);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(vol,t+0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t+dur+0.02);
+  }catch{}
+}
+function playSweep(f1,f2,dur,type='sine',vol=0.1,delay=0){
+  if(!SOUND_ON)return;
+  const ctx=_ctx(); if(!ctx)return;
+  try{
+    const t=ctx.currentTime+delay;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(f1,t);
+    osc.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(vol,t+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t+dur+0.02);
+  }catch{}
+}
+const SOUNDS={
+  success(){ playTone(523.25,0.13,'sine',0.11); playTone(659.25,0.13,'sine',0.11,0.08); playTone(783.99,0.28,'sine',0.13,0.16); },
+  error(){ playTone(415.30,0.18,'triangle',0.10); playTone(311.13,0.32,'triangle',0.10,0.14); },
+  complete(){
+    playTone(523.25,0.12,'sine',0.12);
+    playTone(659.25,0.12,'sine',0.12,0.1);
+    playTone(783.99,0.12,'sine',0.12,0.2);
+    playTone(1046.5,0.35,'sine',0.14,0.3);
+    playTone(1318.5,0.45,'sine',0.07,0.42);
+  },
+  click(){ playTone(660,0.045,'sine',0.05); },
+  toggle(){ playTone(880,0.05,'square',0.04); },
+  toggleOff(){ playTone(440,0.05,'square',0.035); },
+  connect(){ playTone(587.33,0.1,'sine',0.1); playTone(880,0.2,'sine',0.11,0.07); },
+  start(){ playSweep(220,660,0.35,'sawtooth',0.07); playTone(660,0.15,'sine',0.08,0.3); },
+  blip(){ playTone(1046.5,0.04,'sine',0.035); },
+  notify(){ playTone(880,0.1,'sine',0.09); playTone(1108.7,0.22,'sine',0.09,0.09); },
+  // Navigation & interaction effects
+  nav(){ playTone(740,0.06,'sine',0.05); playTone(988,0.08,'sine',0.045,0.04); },     // page switch — rising
+  hover(){ playTone(1200,0.025,'sine',0.018); },                                       // subtle hover tick
+  tab(){ playSweep(500,800,0.08,'sine',0.04); },                                       // tab/section swipe
+  select(){ playTone(784,0.06,'sine',0.06); playTone(1047,0.1,'sine',0.05,0.05); },    // item picked
+  open(){ playSweep(400,900,0.12,'sine',0.05); },                                      // dropdown/modal open
+  close(){ playSweep(900,400,0.1,'sine',0.045); },                                     // dropdown/modal close
+  slide(){ playTone(660,0.03,'sine',0.025); },                                         // slider tick
+  pop(){ playTone(880,0.05,'triangle',0.06); playTone(1320,0.06,'sine',0.04,0.03); },  // button press pop
+  step(){ playTone(587,0.05,'sine',0.045); playTone(740,0.07,'sine',0.04,0.04); },     // onboarding next
+};
+function playSound(name){ try{ SOUNDS[name]?.(); }catch{} }
+
+// ── Global interactive sound effects (delegation) ──
+// Only click sounds — no hover (was causing spam). One sound at a time.
+let _lastSoundTime=0;
+function playSoundSafe(name,minGap=40){
+  const now=Date.now();
+  if(now-_lastSoundTime<minGap)return; // prevent overlap/spam
+  _lastSoundTime=now;
+  playSound(name);
+}
+function initInteractiveSounds(){
+  document.addEventListener('click',(e)=>{
+    if(!SOUND_ON)return;
+    const el=e.target.closest('button, .ob-dot, .tb-btn, a.lic-buy');
+    if(!el)return;
+    if(el.classList.contains('mok')) return;
+    if(el.classList.contains('mc')) return;
+    if(el.id==='btn-srv'||el.id==='btn-login') { playSoundSafe('pop'); return; }
+    if(el.classList.contains('btn')) { playSoundSafe('pop'); return; }
+    if(el.classList.contains('ob-dot')) { playSoundSafe('blip'); return; }
+    playSoundSafe('click');
+  },true);
+}
+function toggleSound(){
+  SOUND_ON=!SOUND_ON;
+  try{ localStorage.setItem('Abudeem_sound',SOUND_ON?'on':'off'); }catch{}
+  const btn=document.getElementById('sound-btn');
+  if(btn) btn.textContent=SOUND_ON?'🔊':'🔇';
+  if(SOUND_ON) playSound('toggle');
+}
+
+// ── Onboarding (first launch) ──
+let obStep=0;
+const OB_TOTAL=4;
+function obShow(){
+  const ov=document.getElementById('onboarding');
+  if(ov){ ov.style.display='flex'; requestAnimationFrame(()=>ov.classList.add('show')); obGo(0,true); }
+}
+function obGo(n,silent){
+  obStep=Math.max(0,Math.min(n,OB_TOTAL-1));
+  document.querySelectorAll('.ob-slide').forEach((s,i)=>{
+    s.classList.toggle('active',i===obStep);
+    s.classList.toggle('prev',i<obStep);
+  });
+  document.querySelectorAll('.ob-dot').forEach((d,i)=>d.classList.toggle('active',i===obStep));
+  const nextBtn=document.getElementById('ob-next');
+  if(nextBtn) nextBtn.textContent=(obStep===OB_TOTAL-1)?t('ob.start'):t('ob.next');
+  if(!silent) playSound('click');
+}
+function obNext(){
+  playSound('step');
+  if(obStep>=OB_TOTAL-1){ obFinish(); }
+  else obGo(obStep+1);
+}
+function obFinish(){
+  const ov=document.getElementById('onboarding');
+  if(ov){
+    ov.classList.remove('show');
+    // Fully remove from layout after the fade so it can never block clicks
+    setTimeout(()=>{ ov.style.display='none'; },450);
+  }
+  try{ localStorage.setItem('Abudeem_onboarded','1'); }catch{}
+}
+function maybeShowOnboarding(){
+  let seen=false;
+  try{ seen=localStorage.getItem('Abudeem_onboarded')==='1'; }catch{}
+  if(!seen) setTimeout(obShow,600);
+}
+
+// ── Toast ──
+function toast(msg,type='info'){
+  const el=document.getElementById('toast');
+  el.className=`toast ${type}`;
+  document.getElementById('toast-i').textContent={success:'✓',error:'✗',info:'ℹ'}[type]||'ℹ';
+  document.getElementById('toast-m').textContent=msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+// ── Page navigation ──
+function goPage(page){
+  const nav=document.getElementById(`nav-${page}`);
+  if(nav && nav.classList.contains('locked'))return;
+  playSoundSafe('nav',60);
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  document.querySelectorAll('.nav-i').forEach(n=>{ if(!n.classList.contains('done')) n.classList.remove('active'); });
+  nav?.classList.add('active');
+  document.querySelector('.content').scrollTop=0;
+  // Refresh history from backend whenever the page is opened
+  if(page==='history' && typeof refreshHistory==='function') refreshHistory();
+  if(page==='tutorials' && typeof renderTutorials==='function') renderTutorials();
+}
+function unlockNav(page){ document.getElementById(`nav-${page}`)?.classList.remove('locked'); }
+function markDone(page){ const n=document.getElementById(`nav-${page}`); if(n){ n.classList.add('done'); n.querySelector('.nav-n').textContent='✓'; } }
+
+// ── Save token toggle ──
+function toggleSaveToken(){
+  SAVE_TOKEN=!SAVE_TOKEN;
+  document.getElementById('save-token-row').classList.toggle('on',SAVE_TOKEN);
+}
+
+// ── Auth ──
+function cleanTokenInput(raw){
+  if(!raw) return '';
+  let t=String(raw).trim();
+  // strip wrapping quotes/backticks
+  for(let i=0;i<3;i++){ if(t.length>=2 && '"\'`'.includes(t[0]) && '"\'`'.includes(t[t.length-1])) t=t.slice(1,-1).trim(); }
+  // strip auth prefixes
+  const low=t.toLowerCase();
+  for(const p of ['authorization:','authorization ','bearer ','bot ','token:','token=','token ']){
+    if(low.startsWith(p)){ t=t.slice(p.length).trim(); break; }
+  }
+  // strip leading dashes/symbols
+  t=t.replace(/^[-–—=:>→\s]+/,'').trim();
+  // strip quotes again, take first chunk
+  t=t.replace(/^["'`]+|["'`]+$/g,'').trim();
+  if(t.split(/\s+/)[0]) t=t.split(/\s+/)[0];
+  return t.replace(/^["'`]+|["'`]+$/g,'').trim();
+}
+async function doLogin(){
+  TOKEN=cleanTokenInput(document.getElementById('token').value);
+  const tkEl=document.getElementById('token'); if(tkEl) tkEl.value=TOKEN;
+  if(!TOKEN){toast(t('toast.enterToken'),'error');return;}
+  const btn=document.getElementById('btn-login');
+  btn.disabled=true;
+  btn.innerHTML='<span class="btn-in"><div class="spin"></div> Verifying...</span>';
+  let res,data;
+  try{
+    const ctrl=new AbortController();const tid=setTimeout(()=>ctrl.abort(),25000);
+    res=await fetch(`${BACKEND}/api/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN}),signal:ctrl.signal});
+    clearTimeout(tid);
+  }catch(e){toast(t('toast.cantReach')+' — '+(e.name==='AbortError'?'timeout':e.message),'error');btn.disabled=false;btn.innerHTML='<span class="btn-in">🔑 Connect Account</span>';return;}
+  try{
+    data=await res.json();
+    if(!res.ok||!data.ok){toast(data.error||'Invalid token','error');btn.disabled=false;btn.innerHTML='<span class="btn-in">🔑 Connect Account</span>';return;}
+    USER=data.user;
+    GUILDS=data.guilds||[];
+    BLACKLIST=data.blacklist||[];
+    // Save token pref
+    fetch(`${BACKEND}/api/config/token`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({save:SAVE_TOKEN,token:TOKEN})}).catch(()=>{});
+    // Sidebar user
+    const avEl=document.getElementById('su-av');
+    avEl.textContent=ini(USER.username);
+    document.getElementById('su-nm').textContent=USER.username;
+    document.getElementById('side-user').classList.add('on');
+    // Stats
+    document.getElementById('qs-total').textContent=GUILDS.length;
+    document.getElementById('qs-admin').textContent=GUILDS.filter(g=>g.admin).length;
+    document.getElementById('qs-owner').textContent=GUILDS.filter(g=>g.owner).length;
+    document.getElementById('qs-clones').textContent=HISTORY.length;
+    fillDD();
+    markDone('auth'); unlockNav('servers'); unlockNav('options'); unlockNav('clone');
+    toast(`${t('toast.loggedIn')} ${USER.username}`,'success');
+    goPage('servers');
+  }catch(e){toast('Login error: '+e.message,'error');console.error(e);btn.disabled=false;btn.innerHTML='<span class="btn-in">🔑 Connect Account</span>';}
+}
+
+// ── Dropdown ──
+function guildsFor(side){return side==='dst'?GUILDS.filter(g=>g.canManage):GUILDS;}
+function ddItems(side,list){
+  const c=document.getElementById(`${side}-items`);
+  if(!list.length){const msg=side==='dst'?'No servers where you have admin/manage access':'No servers';c.innerHTML=`<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-3);line-height:1.6">${msg}<br><span style="font-size:10px">You can still paste a Server ID manually</span></div>`;return;}
+  c.innerHTML=list.map(g=>{
+    const isBl=g.blacklisted||BLACKLIST.includes(g.id);
+    if(isBl){
+      return `<div class="dd-item" style="opacity:0.55;cursor:not-allowed" onclick="event.stopPropagation();toast(t('toast.protected'),'error')"><div class="srv-av" style="background:linear-gradient(135deg,#3a1520,#5a1f2e)">🔒</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;display:flex;align-items:center">${esc(g.name)}<span style="font-size:9px;color:var(--danger);border:1px solid rgba(255,107,107,0.3);padding:1px 6px;border-radius:8px;margin-left:6px">PROTECTED</span></div><div style="font-size:10px;color:var(--text-3);font-family:'JetBrains Mono',monospace">${g.id}</div></div></div>`;
+    }
+    const badge=g.owner?'<span style="font-size:9px;color:var(--warn);border:1px solid rgba(255,192,67,0.3);padding:1px 6px;border-radius:8px;margin-left:6px">OWNER</span>':g.admin?'<span style="font-size:9px;color:var(--blue);border:1px solid rgba(255,59,82,0.3);padding:1px 6px;border-radius:8px;margin-left:6px">ADMIN</span>':'';
+    const icon=ini(g.name);
+    return `<div class="dd-item" onclick="pickGuild('${side}',${GUILDS.indexOf(g)})"><div class="srv-av">${icon}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;display:flex;align-items:center">${esc(g.name)}${badge}</div><div style="font-size:10px;color:var(--text-3);font-family:'JetBrains Mono',monospace">${g.id}</div></div></div>`;
+  }).join('');
+}
+function fillDD(){['src','dst'].forEach(s=>ddItems(s,guildsFor(s)));}
+function filterDD(side,q){const f=guildsFor(side).filter(g=>g.name.toLowerCase().includes(q.toLowerCase())||g.id.includes(q));ddItems(side,f);}
+function toggleDD(side){['src','dst'].forEach(s=>{const d=document.getElementById(`${s}-dd`);if(s===side){const willOpen=!d.classList.contains('open');d.classList.toggle('open');playSoundSafe(willOpen?'open':'close',50);}else d.classList.remove('open');});}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd-wrap'))document.querySelectorAll('.dd-list').forEach(d=>d.classList.remove('open'));});
+
+function pickGuild(side,idx){
+  playSoundSafe('select',60);
+  const g=GUILDS[idx];const box=document.getElementById(`${side}-box`);
+  box.className='srv-box sel';
+  const icon=ini(g.name);
+  box.innerHTML=`<div class="srv-av">${icon}</div><div style="flex:1;min-width:0"><div class="srv-nm">${esc(g.name)}</div><div class="srv-id">${g.id}</div></div>`;
+  document.getElementById(`${side}-dd`).classList.remove('open');
+  if(side==='src')SRC=g;else DST=g;
+  const m=document.getElementById(`${side}-man`);if(m){m.value='';m.className='';}
+  document.getElementById('btn-srv').disabled=!(SRC&&DST);
+}
+function onMan(side,val){const i=document.getElementById(`${side}-man`);const c=val.replace(/\D/g,'');if(!c){i.className='';return;}i.className=(c.length>=17&&c.length<=20)?'ok':'bad';}
+function applyMan(side){
+  const i=document.getElementById(`${side}-man`);const id=i.value.replace(/\D/g,'');
+  if(!id||id.length<17||id.length>20){i.className='bad';toast(t('toast.invalidId'),'error');return;}
+  if(BLACKLIST.includes(id)){i.className='bad';toast(t('toast.protected'),'error');return;}
+  const match=GUILDS.find(g=>g.id===id);
+  if(match){pickGuild(side,GUILDS.indexOf(match));i.value='';i.className='';return;}
+  const g={id,name:`Server ${id}`,icon:null};
+  const box=document.getElementById(`${side}-box`);
+  box.className='srv-box sel';
+  box.innerHTML=`<div class="srv-av" style="background:linear-gradient(135deg,#374151,#6b7280)">#</div><div style="flex:1;min-width:0"><div class="srv-nm">ID: ${id}</div><div class="srv-id" style="color:var(--warn)">Manual — verify access</div></div>`;
+  if(side==='src')SRC=g;else DST=g;
+  i.className='ok';
+  document.getElementById('btn-srv').disabled=!(SRC&&DST);
+  toast(side==='src'?t('toast.sourceSet'):t('toast.targetSet'),'success');
+}
+
+// ── Options ──
+function goOptions(){
+  if(SRC?.id===DST?.id){toast(t('toast.diffServers'),'error');return;}
+  markDone('servers');
+  goPage('options');
+}
+function tog(el){
+  el.classList.toggle('on');
+  OPTS[el.dataset.o]=el.classList.contains('on');
+  playSound(OPTS[el.dataset.o]?'toggle':'toggleOff');
+  // Show/hide the message-count slider when Messages is toggled
+  if(el.dataset.o==='messages'){
+    const w=document.getElementById('msg-slider-wrap');
+    if(w){ w.style.display=OPTS.messages?'block':'none'; if(OPTS.messages) onMsgRange(OPTS.msgCount); }
+    const f=document.getElementById('forum-slider-wrap');
+    if(f){ f.style.display=OPTS.messages?'block':'none'; if(OPTS.messages) onForumRange(OPTS.forumCount); }
+  }
+}
+function onForumRange(val){
+  val=parseInt(val);
+  OPTS.forumCount=val;
+  const _n=Date.now(); if(SOUND_ON&&_n-_lastSlide>45){_lastSlide=_n;playSound('slide');}
+  const valEl=document.getElementById('forum-count-val');
+  const warn=document.getElementById('forum-warn');
+  // 5-25 range, color green→yellow→red
+  const ratio=(val-5)/20;
+  let color;
+  if(ratio<0.5){const t=ratio/0.5;color=`rgb(${Math.round(52+(255-52)*t)},${Math.round(224+(192-224)*t)},${Math.round(168+(67-168)*t)})`;}
+  else{const t=(ratio-0.5)/0.5;color=`rgb(255,${Math.round(192+(77-192)*t)},${Math.round(67+(109-67)*t)})`;}
+  if(valEl && !OPTS.forumAll){ valEl.textContent=val; valEl.style.color=color; }
+  if(warn && !OPTS.forumAll){
+    warn.className='msg-warn show';
+    let tier,icon,txt;
+    if(val<=10){ tier='lo'; icon='✓'; txt=t('opt.forumWarnLo'); }
+    else if(val<=18){ tier='mid'; icon='⚠'; txt=t('opt.forumWarnMid'); }
+    else { tier='hi'; icon='⏱'; txt=t('opt.forumWarnHi'); }
+    warn.classList.add(tier);
+    warn.innerHTML=`<span style="font-size:14px">${icon}</span><span>${txt}</span>`;
+  }
+}
+function toggleForumAll(){
+  OPTS.forumAll=!OPTS.forumAll;
+  const row=document.getElementById('forum-all-box').parentElement;
+  const range=document.getElementById('forum-range');
+  const valEl=document.getElementById('forum-count-val');
+  const warn=document.getElementById('forum-warn');
+  row.classList.toggle('on',OPTS.forumAll);
+  if(OPTS.forumAll){
+    range.disabled=true; range.style.opacity='0.4';
+    valEl.textContent=t('opt.all'); valEl.style.color='var(--danger)';
+    warn.className='msg-warn show hi';
+    warn.innerHTML=`<span style="font-size:14px">⏱</span><span>${t('opt.forumWarnAll')}</span>`;
+  }else{
+    range.disabled=false; range.style.opacity='1';
+    onForumRange(OPTS.forumCount);
+  }
+}
+let _lastSlide=0;
+function onMsgRange(val){
+  val=parseInt(val);
+  OPTS.msgCount=val;
+  const _n=Date.now(); if(SOUND_ON&&_n-_lastSlide>45){_lastSlide=_n;playSound('slide');}
+  const valEl=document.getElementById('msg-count-val');
+  const warn=document.getElementById('msg-warn');
+  const desc=document.getElementById('msg-desc');
+  // Interpolate color green→yellow→red across 20-80
+  const ratio=(val-20)/60; // 0..1
+  let color;
+  if(ratio<0.5){
+    // green to yellow
+    const t=ratio/0.5;
+    color=`rgb(${Math.round(52+(255-52)*t)},${Math.round(224+(192-224)*t)},${Math.round(168+(67-168)*t)})`;
+  }else{
+    // yellow to red
+    const t=(ratio-0.5)/0.5;
+    color=`rgb(${Math.round(255+(255-255)*t)},${Math.round(192+(77-192)*t)},${Math.round(67+(109-67)*t)})`;
+  }
+  if(valEl){ valEl.textContent=val; valEl.style.color=color; }
+  if(desc) desc.textContent=t('opt.lastN').replace('{n}',val);
+  // Warning tiers
+  if(warn){
+    warn.className='msg-warn show';
+    let tier,icon,txt;
+    if(val<=35){ tier='lo'; icon='✓'; txt=t('opt.warnLo'); }
+    else if(val<=60){ tier='mid'; icon='⚠'; txt=t('opt.warnMid'); }
+    else { tier='hi'; icon='⏱'; txt=t('opt.warnHi'); }
+    warn.classList.add(tier);
+    warn.innerHTML=`<span style="font-size:14px">${icon}</span><span>${txt}</span>`;
+  }
+}
+
+// ── Modal ──
+function showModal(){document.getElementById('m-src').textContent=SRC?.name||'—';document.getElementById('m-dst').textContent=DST?.name||'—';document.getElementById('modal').classList.add('open');playSoundSafe('open',50);}
+function closeModal(){document.getElementById('modal').classList.remove('open');playSoundSafe('close',50);}
+
+// ── Timer ──
+function startTimer(){tStart=Date.now();tInt=setInterval(()=>{const s=Math.floor((Date.now()-tStart)/1000);document.getElementById('timer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;},500);}
+function stopTimer(){clearInterval(tInt);const d=document.getElementById('tdot');d.style.animation='none';d.style.background='var(--ok)';}
+
+// ── Clone ──
+async function startClone(){
+  if(BLACKLIST.includes(SRC?.id)||BLACKLIST.includes(DST?.id)){toast(t('toast.protected'),'error');closeModal();return;}
+  closeModal();
+  markDone('options');
+  goPage('clone');
+  logEl=document.getElementById('log');pfill=document.getElementById('pfill');plabel=document.getElementById('plabel');ppct=document.getElementById('ppct');
+  stats={roles:0,categories:0,channels:0,emojis:0,stickers:0,soundboard:0,bans:0,messages:0,errors:0,skipped:0};
+  logLines=[];opsDone=0;
+  startTimer();setProg(0,'Initializing...');playSound('start');
+  let sid;
+  try{
+    const res=await fetch(`${BACKEND}/api/clone/start`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,src_id:SRC.id,dst_id:DST.id,options:OPTS})});
+    const data=await res.json();
+    if(!res.ok||!data.ok)throw new Error(data.error||'Start failed');
+    sid=data.session_id;
+  }catch(e){stopTimer();logE('Failed to start: '+e.message,'error');toast(t('toast.failStart'),'error');document.getElementById('actions').style.display='flex';return;}
+  if(sse)sse.close();
+  sse=new EventSource(`${BACKEND}/api/clone/stream/${sid}`);
+  sse.onmessage=(e)=>{
+    const {level,msg}=JSON.parse(e.data);
+    if(level==='section'){logSec(msg);playSound('blip');return;}
+    if(level==='progress'){setProg(parseInt(msg),PLABELS[msg]||'Processing...');return;}
+    if(level==='done'){
+      sse.close();sse=null;stopTimer();
+      try{stats={...stats,...JSON.parse(msg)};}catch{}
+      setProg(100,'Complete!');
+      document.getElementById('prog-ttl').textContent='Clone Complete';
+      document.getElementById('prog-sub').textContent=`${stats.roles} roles · ${stats.channels} channels · ${stats.emojis} emojis`;
+      document.getElementById('prog-ico').textContent='✅';
+      document.getElementById('prog-ico').classList.remove('pulse-i');
+      document.getElementById('opcount').textContent=`${opsDone} ops done`;
+      showStats();
+      markDone('clone');
+      if(stats.errors>0){document.getElementById('errcount').textContent=stats.errors;document.getElementById('errwrap').style.display='block';}
+      document.getElementById('actions').style.display='flex';
+      saveHistory();
+      toast(t('toast.cloneFinished'),'success');
+      playSound('complete');
+      return;
+    }
+    logE(msg,level);
+    if(level==='ok'){
+      if(msg.startsWith('Role:'))stats.roles++;
+      else if(msg.startsWith('Category:'))stats.categories++;
+      else if(msg.startsWith('['))stats.channels++;
+      else if(msg.startsWith(':'))stats.emojis++;
+      else if(msg.startsWith('Sticker:'))stats.stickers++;
+      else if(msg.startsWith('Sound:'))stats.soundboard++;
+      else if(msg.startsWith('Banned:'))stats.bans++;
+      else if(msg.includes('messages copied')){const m=msg.match(/(\d+) messages copied/);if(m)stats.messages+=parseInt(m[1]);}
+    }else if(level==='error')stats.errors++;
+    else if(level==='skip')stats.skipped++;
+  };
+  sse.onerror=()=>{if(sse.readyState===EventSource.CLOSED)return;sse.close();stopTimer();logE('Connection lost','error');toast(t('toast.connLost'),'error');playSound('error');document.getElementById('actions').style.display='flex';};
+}
+
+// ── History ──
+async function saveHistory(){
+  // Calculate clone duration
+  let dur='';
+  if(tStart){const s=Math.floor((Date.now()-tStart)/1000);dur=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+  const entry={
+    src_name:SRC?.name||'Unknown',dst_name:DST?.name||'Unknown',
+    src_id:SRC?.id||'',dst_id:DST?.id||'',
+    src_icon:SRC?.icon||null,dst_icon:DST?.icon||null,
+    stats:stats||{},
+    duration:dur,
+    time:new Date().toISOString().slice(0,16).replace('T',' ')
+  };
+  // Local backup first (always works)
+  try{
+    const local=JSON.parse(localStorage.getItem('Abudeem_history')||'[]');
+    local.unshift(entry);
+    localStorage.setItem('Abudeem_history',JSON.stringify(local.slice(0,20)));
+  }catch{}
+  // Then backend
+  try{
+    const res=await fetch(`${BACKEND}/api/history`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)});
+    const data=await res.json();
+    HISTORY=data.history||[];
+  }catch(e){
+    console.error('saveHistory backend failed, using local:',e);
+    try{ HISTORY=JSON.parse(localStorage.getItem('Abudeem_history')||'[]'); }catch{}
+  }
+  renderHistory();
+  const qc=document.getElementById('qs-clones'); if(qc)qc.textContent=HISTORY.length;
+  console.log('History saved, total:',HISTORY.length);
+}
+async function refreshHistory(){
+  let backend=[];
+  try{
+    const res=await fetch(`${BACKEND}/api/config`);
+    const cfg=await res.json();
+    backend=cfg.history||[];
+  }catch(e){ console.error('refreshHistory failed:',e); }
+  // Merge with local backup, dedupe by time+src+dst
+  let local=[];
+  try{ local=JSON.parse(localStorage.getItem('Abudeem_history')||'[]'); }catch{}
+  const seen=new Set();
+  HISTORY=[...backend,...local].filter(h=>{
+    const k=`${h.time}|${h.src_id}|${h.dst_id}`;
+    if(seen.has(k))return false; seen.add(k); return true;
+  }).slice(0,20);
+  renderHistory();
+  const qc=document.getElementById('qs-clones'); if(qc)qc.textContent=HISTORY.length;
+}
+function srvIconUrl(id,icon){ return icon?`https://cdn.discordapp.com/icons/${id}/${icon}.png?size=64`:null; }
+
+// ── Tutorials ──
+// Video files go in the app's "tutorials" folder. Empty placeholders show until added.
+const TUTORIALS=[
+  {file:'tutorial-1.mp4', nameKey:'tut.t1', descKey:'tut.t1d'},
+  {file:'tutorial-2.mp4', nameKey:'tut.t2', descKey:'tut.t2d'},
+];
+let TUT_ACTIVE=0;
+function renderTutorials(){
+  const c=document.getElementById('tut-grid');
+  if(!c) return;
+  const tut=TUTORIALS[TUT_ACTIVE];
+  const num=String(TUT_ACTIVE+1).padStart(2,'0');
+  // Build playlist sidebar
+  const playlist=TUTORIALS.map((tt,i)=>`
+    <div class="tut-pl-item ${i===TUT_ACTIVE?'active':''}" onclick="selectTutorial(${i})">
+      <div class="tut-pl-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="tut-pl-info">
+        <div class="tut-pl-name">${t(tt.nameKey)}</div>
+        <div class="tut-pl-sub">${t('tut.lesson')} ${i+1}</div>
+      </div>
+      <div class="tut-pl-play">▶</div>
+    </div>
+  `).join('');
+
+  c.innerHTML=`
+    <div class="tut-layout">
+      <div class="tut-main">
+        <div class="tut-hero-glow"></div>
+        <div class="tut-stage" id="tut-stage">
+          <div class="tut-frame">
+            <div class="tut-badge"><span class="tut-badge-dot"></span>${t('tut.lesson')} ${num}</div>
+            <video id="tut-video" controls preload="metadata" class="tut-vid" style="display:none">
+              <source src="tutorials/${tut.file}" type="video/mp4"/>
+            </video>
+            <div class="tut-ph" id="tut-ph">
+              <div class="tut-ph-ring"><div class="tut-ph-play">▶</div></div>
+              <div class="tut-ph-title">${t(tut.nameKey)}</div>
+              <div class="tut-ph-txt">${t('tut.placeholder')}</div>
+              <div class="tut-ph-path">tutorials/${tut.file}</div>
+            </div>
+          </div>
+        </div>
+        <div class="tut-info">
+          <div class="tut-info-num">${num}</div>
+          <div class="tut-info-main">
+            <div class="tut-info-name">${t(tut.nameKey)}</div>
+            <div class="tut-info-desc">${t(tut.descKey)}</div>
+          </div>
+        </div>
+      </div>
+      <div class="tut-playlist">
+        <div class="tut-pl-head">${t('tut.lessons')}</div>
+        ${playlist}
+      </div>
+    </div>
+  `;
+  attachTutVideo();
+  attachTutTilt();
+}
+function selectTutorial(i){
+  if(i===TUT_ACTIVE)return;
+  TUT_ACTIVE=i;
+  playSoundSafe('select',60);
+  renderTutorials();
+}
+function attachTutVideo(){
+  const vid=document.getElementById('tut-video');
+  const ph=document.getElementById('tut-ph');
+  if(!vid)return;
+  const show=()=>{ vid.style.display='block'; if(ph)ph.style.display='none'; };
+  const hide=()=>{ vid.style.display='none'; if(ph)ph.style.display='flex'; };
+  vid.addEventListener('loadeddata',show);
+  vid.addEventListener('canplay',show);
+  vid.addEventListener('loadedmetadata',()=>{ if(vid.duration>0)show(); });
+  vid.addEventListener('error',hide);
+  const src=vid.querySelector('source');
+  if(src) src.addEventListener('error',hide);
+  vid.load();
+}
+function attachTutTilt(){
+  const stage=document.getElementById('tut-stage');
+  if(!stage)return;
+  const hero=stage.closest('.tut-main');
+  let raf=null;
+  hero.addEventListener('mousemove',e=>{
+    const r=hero.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-0.5;
+    const py=(e.clientY-r.top)/r.height-0.5;
+    if(raf)cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{ stage.style.transform=`rotateY(${px*6}deg) rotateX(${-py*6}deg) scale(1.01)`; });
+  });
+  hero.addEventListener('mouseleave',()=>{ if(raf)cancelAnimationFrame(raf); stage.style.transform='rotateY(0) rotateX(0) scale(1)'; });
+}
+
+// All features free — no license system
+function applyTier(){ const logo=document.querySelector(".side-logo .s"); if(logo) logo.textContent="AbudeemDEV"; }
+
+
+function renderHistory(){
+  const c=document.getElementById('hist-list');
+  if(!c) return;
+  if(!HISTORY.length){c.innerHTML=`<div class="hist-empty"><div class="ico">📜</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">${t('hist.empty')}</div><div style="font-size:13px">${t('hist.emptyD')}</div></div>`;return;}
+  c.innerHTML=HISTORY.map(h=>{
+    const s=h.stats||{};
+    const total=(s.roles||0)+(s.channels||0)+(s.categories||0)+(s.emojis||0)+(s.stickers||0)+(s.soundboard||0)+(s.bans||0)+(s.messages||0);
+    // Build detail badges for what was cloned
+    const badges=[];
+    if(s.roles)badges.push(`<span class="hist-badge">🎭 ${s.roles}</span>`);
+    if(s.channels)badges.push(`<span class="hist-badge">📺 ${s.channels}</span>`);
+    if(s.emojis)badges.push(`<span class="hist-badge">😄 ${s.emojis}</span>`);
+    if(s.stickers)badges.push(`<span class="hist-badge">🎨 ${s.stickers}</span>`);
+    if(s.soundboard)badges.push(`<span class="hist-badge">🔊 ${s.soundboard}</span>`);
+    if(s.bans)badges.push(`<span class="hist-badge">🔨 ${s.bans}</span>`);
+    if(s.messages)badges.push(`<span class="hist-badge">💬 ${s.messages}</span>`);
+    if(s.errors)badges.push(`<span class="hist-badge warn">⚠ ${s.errors}</span>`);
+    const dur=h.duration?`<span class="hist-dur">⏱ ${h.duration}</span>`:'';
+    return `<div class="hist-item">
+      <div class="hist-ico">✓</div>
+      <div class="hist-main">
+        <div class="hist-route">${esc(h.src_name||h.src_id)} <span class="arr">→</span> ${esc(h.dst_name||h.dst_id)}</div>
+        <div class="hist-meta">${h.time||''} · ${total} ${t('hist.items')} ${dur}</div>
+        <div class="hist-badges">${badges.join('')||'<span class="hist-badge">—</span>'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function clearHistory(){
+  try{localStorage.removeItem('Abudeem_history');}catch{}
+  try{await fetch(`${BACKEND}/api/history/clear`,{method:'POST'});}catch(e){}
+  HISTORY=[];renderHistory();const qc=document.getElementById('qs-clones');if(qc)qc.textContent=0;toast(t('toast.histCleared'),'success');
+}
+
+// ── Log ──
+function logE(msg,lvl='info'){
+  const ic={ok:'✓',warn:'⚠',error:'✗',info:'●',skip:'○'};
+  const d=document.createElement('div');d.className=`le ${lvl}`;
+  d.innerHTML=`<span class="le-i">${ic[lvl]||'·'}</span><span class="le-m">${esc(msg)}</span>`;
+  logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;
+  logLines.push(`${(ic[lvl]||'·')} ${msg}`);
+  if(['ok','error','skip'].includes(lvl)){opsDone++;document.getElementById('opcount').textContent=`${opsDone} ops`;}
+}
+function logSec(name){
+  const d=document.createElement('div');d.className='le section';
+  d.innerHTML=`<span class="le-i">▶</span><span class="le-m">── ${esc(name)} ──</span>`;
+  logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;logLines.push(`\n[▶] ── ${name} ──`);
+  document.getElementById('prog-sub').textContent=name;
+}
+function setProg(pct,label){pfill.style.width=pct+'%';plabel.textContent=label;ppct.textContent=pct+'%';}
+function showStats(){
+  const items=[['Roles',stats.roles],['Categories',stats.categories],['Channels',stats.channels],['Emojis',stats.emojis],['Stickers',stats.stickers],['Soundboard',stats.soundboard||0],['Bans',stats.bans],['Messages',stats.messages]];
+  document.getElementById('stats').innerHTML=items.map((it,i)=>`<div class="stat" style="animation-delay:${i*0.05}s"><div class="stat-n">${it[1]}</div><div class="stat-l">${t('stat.'+it[0])}</div></div>`).join('');
+  document.getElementById('stats').style.display='grid';
+}
+
+// ── Export ──
+function exportLog(){
+  const h=['='.repeat(44),'  Abudeem · Discord Server Cloner','  Abudeemdev.xyz','='.repeat(44),`  Source: ${SRC?.name} (${SRC?.id})`,`  Target: ${DST?.name} (${DST?.id})`,`  Date: ${new Date().toISOString()}`,'-'.repeat(44),''].join('\n');
+  const f=['','-'.repeat(44),`  Roles:${stats.roles} Channels:${stats.channels} Emojis:${stats.emojis}`,`  Stickers:${stats.stickers} Bans:${stats.bans} Messages:${stats.messages}`,`  Errors:${stats.errors} Skipped:${stats.skipped}`,'='.repeat(44),'  (c) AbudeemDEV — Abudeemdev.xyz'].join('\n');
+  const blob=new Blob([h+logLines.join('\n')+f],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Abudeem_clone_${Date.now()}.log`;a.click();URL.revokeObjectURL(a.href);
+  toast(t('toast.logExported'),'success');
+}
+
+// ── New session (keep login) ──
+function newSession(){
+  if(sse){sse.close();sse=null;}
+  stopTimer();logLines=[];opsDone=0;
+  stats={roles:0,categories:0,channels:0,emojis:0,stickers:0,soundboard:0,bans:0,messages:0,errors:0,skipped:0};
+  SRC=null;DST=null;
+  // Reset clone page
+  document.getElementById('prog-ttl').textContent='Cloning...';
+  document.getElementById('prog-sub').textContent='Initializing';
+  document.getElementById('prog-ico').textContent='⚡';
+  document.getElementById('prog-ico').classList.add('pulse-i');
+  document.getElementById('stats').style.display='none';
+  document.getElementById('log').innerHTML='';
+  document.getElementById('actions').style.display='none';
+  document.getElementById('errwrap').style.display='none';
+  document.getElementById('pfill').style.width='0%';
+  document.getElementById('timer').textContent='0:00';
+  const d=document.getElementById('tdot');d.style.animation='';d.style.background='';
+  document.getElementById('opcount').textContent='Processing...';
+  // Reset servers
+  ['src','dst'].forEach(s=>{document.getElementById(`${s}-box`).className='srv-box';document.getElementById(`${s}-box`).innerHTML=`<span class="srv-ph">Select ${s==='src'?'source':'target'}...</span>`;const m=document.getElementById(`${s}-man`);if(m){m.value='';m.className='';}});
+  document.getElementById('btn-srv').disabled=true;
+  // Reset nav done states (keep auth done)
+  ['servers','options','clone'].forEach(p=>{const n=document.getElementById(`nav-${p}`);if(n){n.classList.remove('done');n.querySelector('.nav-n').textContent={servers:'2',options:'3',clone:'4'}[p];}});
+  goPage('servers');
+  toast(t('toast.newSession'),'success');
+}
+
+// ── Logout ──
+function logout(){
+  if(sse){sse.close();sse=null;}
+  stopTimer();
+  TOKEN='';USER=null;GUILDS=[];SRC=null;DST=null;
+  // Always clear token field + saved token so a different account can be used
+  document.getElementById('token').value='';
+  SAVE_TOKEN=false;
+  document.getElementById('save-token-row').classList.remove('on');
+  fetch(`${BACKEND}/api/config/token`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({save:false,token:''})}).catch(()=>{});
+  // Reset sidebar user
+  const avEl=document.getElementById('su-av');avEl.innerHTML='';avEl.textContent='?';
+  document.getElementById('su-nm').textContent='—';
+  document.getElementById('side-user').classList.remove('on');
+  // Reset quick stats
+  ['qs-total','qs-admin','qs-owner'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='0';});
+  // Lock nav
+  ['servers','options','clone'].forEach(p=>{const n=document.getElementById(`nav-${p}`);if(n){n.classList.add('locked');n.classList.remove('done','active');n.querySelector('.nav-n').textContent={servers:'2',options:'3',clone:'4'}[p];}});
+  const na=document.getElementById('nav-auth');na.classList.remove('done');na.querySelector('.nav-n').textContent='1';
+  // Reset login button (translated)
+  const btn=document.getElementById('btn-login');
+  btn.disabled=false;
+  btn.innerHTML=`<span class="btn-in"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#fff"><path d="M10 17v-3H3v-4h7V7l5 5-5 5zm9 2H12v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-7v2h7v14z"/></svg><span data-i18n="auth.connect">${t('auth.connect')}</span></span>`;
+  goPage('auth');
+  document.getElementById('token').focus();
+  toast(t('toast.loggedOut'),'info');
+}
+
+// ── Utils ──
+function ini(n){return esc(String(n||'').split(' ').slice(0,2).map(w=>w[0]?.toUpperCase()||'').join('')||'?');}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+
+// ═══════════════════════════════════════════════════
+//  i18n — Translation System (EN / AR)
+// ═══════════════════════════════════════════════════
+const I18N = {
+  en: {
+    flag: '🇺🇸', name: 'English', dir: 'ltr',
+    // Sidebar
+    'nav.steps': 'STEPS', 'nav.more': 'MORE',
+    'nav.auth': 'Authentication',
+    'nav.servers': 'Servers',
+    'nav.options': 'Options',
+    'nav.clone': 'Clone',
+    'nav.history': 'History',
+    'nav.tutorials': 'Tutorials',
+    'ob.welcome': 'Welcome to Abudeem Cloner', 'ob.welcomeT': 'The easiest way to clone any Discord server — roles, channels, emojis, messages and more.',
+    'ob.step1': '1. Connect', 'ob.step1T': 'Paste your Discord token to log in. Your token stays on your device — never shared.',
+    'ob.step2': '2. Pick Servers', 'ob.step2T': "Choose the server to copy from, and the one to copy to (where you're admin).",
+    'ob.step3': '3. Clone', 'ob.step3T': 'Pick what to copy and hit clone. Watch the magic happen in real time!',
+    'ob.skip': 'Skip', 'ob.next': 'Next', 'ob.start': 'Get Started',
+    'hist.items': 'items',
+    'tut.title': 'Video Tutorials',
+    'tut.sub': 'Learn how to use Abudeem Cloner step by step',
+    'tut.placeholder': 'Video coming soon',
+    'tut.lesson': 'Lesson',
+    'tut.lessons': 'Lessons',
+    'tut.t2': 'Full Walkthrough', 'tut.t2d': 'A complete guide covering every feature — servers, options, emojis, messages, forums and advanced settings. Watch this to master the tool.',
+    'tut.t1': 'Getting Started', 'tut.t1d': 'Learn how to get your Discord token and log in to start cloning servers. A complete walkthrough from zero to your first clone.',
+    'tut.t2': 'Selecting Servers', 'tut.t2d': 'Choose source and target servers',
+    'tut.t3': 'Clone Options', 'tut.t3d': 'Pick what to copy: roles, channels, emojis & more',
+    'tut.t4': 'Messages & Forums', 'tut.t4d': 'Copy messages and forum posts with the sliders',
+    'tut.t5': 'Emoji & Sticker Limits', 'tut.t5d': 'Understanding Discord boost limits',
+    'tut.t6': 'Tips & Troubleshooting', 'tut.t6d': 'Common issues and how to fix them',
+    'side.connected': '● Connected',
+    'side.new': '🔄 New',
+    'side.tour': '📖 Tour',
+    'side.exit': '⎋ Exit',
+    'side.motto': 'One Mind · One Goal · One Crew',
+    // Auth page
+    'auth.title': 'Authentication',
+    'auth.sub': 'Connect your Discord account to begin',
+    'auth.info': 'Token is sent only to your local server — never to any third-party.',
+    'auth.tokenLabel': 'User Token',
+    'auth.tokenHint': 'Discord → Settings → Advanced → Developer Mode → Copy Token',
+    'auth.remember': 'Remember my token on this device',
+    'auth.connect': 'Connect Account',
+    'auth.join': 'Join Abudeem Discord',
+    // Servers page
+    'srv.title': 'Select Servers',
+    'srv.sub': 'Choose source and target servers',
+    'srv.total': 'Total Servers',
+    'srv.admin': 'Admin Access',
+    'srv.owned': 'Owned',
+    'srv.clones': 'Past Clones',
+    'srv.source': '📦 Source',
+    'srv.target': 'Target',
+    'srv.targetHint': '(admin only)',
+    'srv.selSource': 'Select source...',
+    'srv.selTarget': 'Select target...',
+    'srv.pasteId': 'Or paste Server ID...',
+    'srv.useId': 'Use ID',
+    'srv.search': '🔍 Search...',
+    'srv.continue': 'Continue',
+    // Options page
+    'opt.title': 'Clone Options',
+    'opt.sub': 'Choose what to copy to the target',
+    'opt.settings': 'Settings', 'opt.settingsD': 'Name, icon, banner',
+    'opt.roles': 'Roles', 'opt.rolesD': 'Perms, colors, order',
+    'opt.channels': 'Channels', 'opt.channelsD': 'Text, voice, forums',
+    'opt.emojis': 'Emojis', 'opt.emojisD': 'Custom emojis',
+    'opt.stickers': 'Stickers', 'opt.stickersD': 'Sticker packs',
+    'opt.soundboard': 'Soundboard', 'opt.soundboardD': 'Custom sounds',
+    'opt.bans': 'Bans', 'opt.bansD': 'Ban list',
+    'opt.messages': 'Messages', 'opt.messagesD': 'Last 20 per channel',
+    'opt.msgCount': 'Messages per channel',
+    'opt.lastN': 'Last {n} per channel',
+    'opt.warnLo': 'Fast — minimal extra time',
+    'opt.warnMid': 'More messages means the clone will take noticeably longer',
+    'opt.warnHi': 'High count — cloning will be much slower and may hit Discord rate limits',
+    'opt.forumCount': 'Forum posts per forum',
+    'opt.forumAll': 'Copy ALL posts (slow on big forums)',
+    'opt.all': 'ALL',
+    'opt.forumWarnLo': 'Fast — only the newest posts',
+    'opt.forumWarnMid': 'More posts means longer cloning time',
+    'opt.forumWarnHi': 'Many posts — this will take a while',
+    'opt.forumWarnAll': 'Copying ALL posts — can be very slow on forums with hundreds of posts',
+    'opt.danger': '⚠️ Danger Zone',
+    'opt.wipe': 'Wipe Target First', 'opt.wipeD': 'Delete all before cloning',
+    'opt.start': 'Start Cloning',
+    // Clone page
+    'clone.title': 'Cloning...',
+    'clone.sub': 'Initializing',
+    'clone.newSession': 'New Session',
+    'clone.export': 'Export Log',
+    'clone.complete': 'Clone Complete',
+    'clone.processing': 'Processing...',
+    'clone.opsDone': 'ops done',
+    'clone.errors': 'errors',
+    // History page
+    'hist.title': 'Clone History',
+    'hist.sub': 'Your past clone operations on this device',
+    'hist.clear': 'Clear All',
+    'hist.empty': 'No clones yet',
+    'hist.emptyD': 'Your clone history will appear here',
+    'hist.roles': 'roles', 'hist.ch': 'ch', 'hist.em': 'em',
+    // Modal
+    'modal.title': 'Confirm Clone',
+    'modal.body': 'This action is irreversible. The target server will be modified.',
+    'modal.source': 'Source:',
+    'modal.target': 'Target:',
+    'modal.cancel': 'Cancel',
+    'modal.confirm': 'Clone Now',
+    // Stats
+    'stat.Roles':'Roles','stat.Categories':'Categories','stat.Channels':'Channels','stat.Emojis':'Emojis','stat.Stickers':'Stickers','stat.Soundboard':'Soundboard','stat.Bans':'Bans','stat.Messages':'Messages','stat.Errors':'Errors',
+    // Toasts
+    'toast.enterToken': 'Enter a token',
+    'toast.cantReach': 'Cannot reach backend',
+    'toast.loggedIn': 'Logged in as',
+    'toast.diffServers': 'Source and target must differ!',
+    'toast.invalidId': 'Invalid ID (17-20 digits)',
+    'toast.sourceSet': 'Source set',
+    'toast.targetSet': 'Target set',
+    'toast.cloneFinished': 'Clone finished!',
+    'toast.failStart': 'Failed to start',
+    'toast.connLost': 'Connection lost',
+    'toast.logExported': 'Log exported!',
+    'toast.newSession': 'New session ready',
+    'toast.loggedOut': 'Logged out',
+    'toast.histCleared': 'History cleared',
+    'toast.protected': 'This server is protected and cannot be cloned',
+  },
+  ar: {
+    flag: '🇸🇦', name: 'العربية', dir: 'rtl',
+    'nav.steps': 'الخطوات', 'nav.more': 'المزيد',
+    'nav.auth': 'تسجيل الدخول',
+    'nav.servers': 'السيرفرات',
+    'nav.options': 'الخيارات',
+    'nav.clone': 'النسخ',
+    'nav.history': 'السجل',
+    'nav.tutorials': 'الشروحات',
+    'ob.welcome': 'حياك في Abudeem Cloner', 'ob.welcomeT': 'أسهل طريقة تنسخ أي سيرفر ديسكورد — رتب، رومات، ايموجي، رسائل وغيرها.',
+    'ob.step1': '1. سجّل دخول', 'ob.step1T': 'حط توكن الديسكورد حقك عشان تدخل. التوكن يظل في جهازك — ما يطلع لأحد.',
+    'ob.step2': '2. اختر السيرفرات', 'ob.step2T': 'اختر السيرفر اللي تنسخ منه، واللي تنسخ له (اللي أنت أدمن فيه).',
+    'ob.step3': '3. انسخ', 'ob.step3T': 'حدد وش تبي تنسخ واضغط نسخ. وشوف السحر يصير قدامك مباشرة!',
+    'ob.skip': 'تخطّي', 'ob.next': 'التالي', 'ob.start': 'يلا نبدأ',
+    'hist.items': 'عنصر',
+    'tut.title': 'شروحات فيديو',
+    'tut.sub': 'تعلّم كيف تستخدم Abudeem Cloner خطوة بخطوة',
+    'tut.placeholder': 'الفيديو قريب',
+    'tut.lesson': 'الدرس',
+    'tut.lessons': 'الدروس',
+    'tut.t2': 'الشرح الكامل', 'tut.t2d': 'دليل شامل يغطي كل الميزات — السيرفرات، الخيارات، الايموجي، الرسائل، الفورم والإعدادات المتقدمة. شوف هذا عشان تتقن الأداة.',
+    'tut.t1': 'البداية', 'tut.t1d': 'تعلّم كيف تجيب التوكن حقك وتسجّل دخول عشان تبدأ تنسخ السيرفرات. شرح كامل من الصفر لين أول نسخة.',
+    'tut.t2': 'اختيار السيرفرات', 'tut.t2d': 'اختر السيرفر اللي تبي تنسخ منه واللي تبي تنسخ له',
+    'tut.t3': 'خيارات النسخ', 'tut.t3d': 'حدد وش تبي تنسخ: رتب، رومات، ايموجي وغيرها',
+    'tut.t4': 'الرسائل والفورم', 'tut.t4d': 'انسخ الرسائل ومواضيع الفورم بالـ slider',
+    'tut.t5': 'حدود الايموجي والستكرز', 'tut.t5d': 'افهم حدود البوست في Discord',
+    'tut.t6': 'نصايح وحل المشاكل', 'tut.t6d': 'المشاكل الشائعة وكيف تحلها',
+    'side.connected': '● متصل',
+    'side.new': '🔄 جديد',
+    'side.tour': '📖 الجولة',
+    'side.exit': '⎋ خروج',
+    'side.motto': 'عقل واحد · هدف واحد · فريق واحد',
+    'auth.title': 'تسجيل الدخول',
+    'auth.sub': 'اربط حساب Discord عشان تبدأ',
+    'auth.info': 'التوكن يروح بس لسيرفرك المحلي — ولا يطلع لأي طرف ثاني أبد.',
+    'auth.tokenLabel': 'توكن المستخدم',
+    'auth.tokenHint': 'Discord ← الإعدادات ← متقدم ← وضع المطور ← نسخ التوكن',
+    'auth.remember': 'احفظ التوكن في هذا الجهاز',
+    'auth.connect': 'ربط الحساب',
+    'auth.join': 'انضم لسيرفر Abudeem',
+    'srv.title': 'اختر السيرفرات',
+    'srv.sub': 'اختر السيرفر اللي تنسخ منه واللي تنسخ له',
+    'srv.total': 'إجمالي السيرفرات',
+    'srv.admin': 'صلاحيات أدمن',
+    'srv.owned': 'مملوكة',
+    'srv.clones': 'نسخ سابقة',
+    'srv.source': '📦 المصدر',
+    'srv.target': 'الهدف',
+    'srv.targetHint': '(أدمن فقط)',
+    'srv.selSource': 'اختر اللي تنسخ منه...',
+    'srv.selTarget': 'اختر اللي تنسخ له...',
+    'srv.pasteId': 'أو حط ID السيرفر...',
+    'srv.useId': 'استخدم الـ ID',
+    'srv.search': '🔍 بحث...',
+    'srv.continue': 'متابعة',
+    'opt.title': 'خيارات النسخ',
+    'opt.sub': 'حدد وش تبي تنسخه للسيرفر',
+    'opt.settings': 'الإعدادات', 'opt.settingsD': 'الاسم، الأيقونة، البانر',
+    'opt.roles': 'الرتب', 'opt.rolesD': 'الصلاحيات، الألوان، الترتيب',
+    'opt.channels': 'القنوات', 'opt.channelsD': 'نصية، صوتية، منتديات',
+    'opt.emojis': 'الإيموجي', 'opt.emojisD': 'إيموجي مخصص',
+    'opt.stickers': 'الملصقات', 'opt.stickersD': 'حزم الملصقات',
+    'opt.soundboard': 'لوحة الصوت', 'opt.soundboardD': 'أصوات مخصصة',
+    'opt.bans': 'الحظر', 'opt.bansD': 'قائمة المحظورين',
+    'opt.messages': 'الرسائل', 'opt.messagesD': 'آخر 20 رسالة لكل قناة',
+    'opt.msgCount': 'عدد الرسائل لكل قناة',
+    'opt.lastN': 'آخر {n} رسالة بكل روم',
+    'opt.warnLo': 'سريع — ما ياخذ وقت زيادة',
+    'opt.warnMid': 'كل ما زاد العدد، النسخ بيطوّل أكثر',
+    'opt.warnHi': 'عدد كبير — النسخ بيبطّئ مرة وممكن يضرب حد Discord',
+    'opt.forumCount': 'عدد المواضيع لكل forum',
+    'opt.forumAll': 'انسخ كل المواضيع (بطيء على الـ forums الكبيرة)',
+    'opt.all': 'الكل',
+    'opt.forumWarnLo': 'سريع — أحدث المواضيع فقط',
+    'opt.forumWarnMid': 'كل ما زاد العدد، النسخ يطوّل',
+    'opt.forumWarnHi': 'مواضيع كثيرة — بياخذ وقت',
+    'opt.forumWarnAll': 'نسخ كل المواضيع — بيبطّئ مرة لو الفورم فيه مئات المواضيع',
+    'opt.danger': '⚠️ منطقة الخطر',
+    'opt.wipe': 'امسح السيرفر أول', 'opt.wipeD': 'يحذف كل شي قبل النسخ',
+    'opt.start': 'ابدأ النسخ',
+    'clone.title': 'جاري النسخ...',
+    'clone.sub': 'يجهّز...',
+    'clone.newSession': 'جلسة جديدة',
+    'clone.export': 'تصدير السجل',
+    'clone.complete': 'اكتمل النسخ',
+    'clone.processing': 'قاعد يشتغل...',
+    'clone.opsDone': 'عملية خلصت',
+    'clone.errors': 'أخطاء',
+    'hist.title': 'سجل النسخ',
+    'hist.sub': 'النسخات اللي سويتها قبل في هذا الجهاز',
+    'hist.clear': 'مسح الكل',
+    'hist.empty': 'ما فيه نسخات لين الحين',
+    'hist.emptyD': 'سجل النسخ بيطلع هنا',
+    'hist.roles': 'رتبة', 'hist.ch': 'قناة', 'hist.em': 'إيموجي',
+    'modal.title': 'تأكيد النسخ',
+    'modal.body': 'ما تقدر ترجع بعدها. السيرفر الهدف بيتعدّل.',
+    'modal.source': 'المصدر:',
+    'modal.target': 'الهدف:',
+    'modal.cancel': 'إلغاء',
+    'modal.confirm': 'انسخ الحين',
+    'stat.Roles':'الرتب','stat.Categories':'الفئات','stat.Channels':'القنوات','stat.Emojis':'الإيموجي','stat.Stickers':'الملصقات','stat.Soundboard':'لوحة الصوت','stat.Bans':'الحظر','stat.Messages':'الرسائل','stat.Errors':'الأخطاء',
+    'toast.enterToken': 'حط التوكن',
+    'toast.cantReach': 'ما قدر يوصل للسيرفر',
+    'toast.loggedIn': 'دخلت باسم',
+    'toast.diffServers': 'لازم المصدر والهدف يكونون مختلفين!',
+    'toast.invalidId': 'الـ ID غلط (لازم 17-20 رقم)',
+    'toast.sourceSet': 'تم اختيار المصدر',
+    'toast.targetSet': 'تم اختيار الهدف',
+    'toast.cloneFinished': 'خلص النسخ!',
+    'toast.failStart': 'ما قدر يبدأ',
+    'toast.connLost': 'انقطع الاتصال',
+    'toast.logExported': 'تم حفظ السجل!',
+    'toast.newSession': 'جلسة جديدة جاهزة',
+    'toast.loggedOut': 'طلعت من الحساب',
+    'toast.histCleared': 'انمسح السجل',
+    'toast.protected': 'هذا السيرفر محمي وما ينتسخ',
+  }
+};
+
+let LANG = 'en';
+function t(key){ return (I18N[LANG] && I18N[LANG][key]) || (I18N.en[key]) || key; }
+
+function applyLang(){
+  const lang = I18N[LANG];
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = lang.dir;
+  const lf = document.getElementById('lang-flag'); if (lf) lf.textContent = lang.flag;
+
+  // Translate all [data-i18n] elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(key);
+  });
+  // Placeholders
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.placeholder = t(el.getAttribute('data-i18n-ph'));
+  });
+  // Re-render dynamic content
+  if (typeof renderHistory === 'function') renderHistory();
+  if (typeof GUILDS !== 'undefined' && GUILDS.length) fillDD();
+}
+
+function toggleLang(){
+  LANG = (LANG === 'en') ? 'ar' : 'en';
+  try { localStorage.setItem('Abudeem_lang', LANG); } catch {}
+  applyLang();
+}
+
+// Load saved language
+try { const saved = localStorage.getItem('Abudeem_lang'); if (saved && I18N[saved]) LANG = saved; } catch {}
+// Apply once DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', applyLang);
+} else {
+  applyLang();
+}
+
+</script>
+</body>
+</html>

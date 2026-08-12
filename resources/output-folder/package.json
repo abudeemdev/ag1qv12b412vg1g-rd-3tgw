@@ -1,0 +1,9 @@
+{
+  "name": "cx3-discord-cloner",
+  "version": "2.0.0",
+  "description": "CX3DEV Discord Server Cloner — cx3dev.xyz",
+  "main": "main.js",
+  "author": "CX3DEV <support@cx3dev.xyz>",
+  "license": "MIT",
+  "homepage": "https://cx3dev.xyz"
+}

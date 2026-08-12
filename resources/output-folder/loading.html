@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"/>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#100507;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:18px;font-family:'JetBrains Mono',monospace;color:#fff1f3;user-select:none;-webkit-app-region:drag;overflow:hidden;position:relative;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 40%,rgba(122,13,33,0.35),transparent 60%);pointer-events:none}
+  ::selection{background:rgba(255,59,82,0.45);color:#fff}
+  .logo{width:88px;height:88px;border-radius:22px;filter:drop-shadow(0 0 30px rgba(255,59,82,0.55));animation:float 3s ease-in-out infinite;position:relative;z-index:1}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .title{font-family:'Orbitron',sans-serif;font-weight:900;font-size:26px;letter-spacing:0.05em;background:linear-gradient(180deg,#fff,#ff3b52);-webkit-background-clip:text;-webkit-text-fill-color:transparent;z-index:1}
+  .sub{font-size:11px;color:#96606c;letter-spacing:0.25em;text-transform:uppercase;z-index:1}
+  .spin{width:30px;height:30px;border:3px solid rgba(255,59,82,0.15);border-top-color:#ff3b52;border-radius:50%;animation:spin 0.8s linear infinite;margin-top:10px;z-index:1}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .status{font-size:12px;color:#96606c;margin-top:6px;z-index:1;animation:statusFade 1.6s ease-in-out infinite}
+  @keyframes statusFade{0%,100%{opacity:0.55}50%{opacity:1}}
+</style></head>
+<body>
+  <div class="title">Abudeem CLONER</div>
+  <div class="sub">Discord Server Cloner</div>
+  <div class="spin"></div>
+  <div class="status">Starting backend...</div>
+</body></html>
